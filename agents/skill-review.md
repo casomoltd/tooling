@@ -58,6 +58,8 @@ Read the **whole unit**, not only the diff. A rule added at the bottom can contr
 
 **11. A place outside the unit is named by its role, not a machine path**, the schema's [*Naming a place outside the unit*](../docs/skill-agent-schema.md#naming-a-place-outside-the-unit). Flag any absolute path (`~/…`, `$HOME/…`, `/home/…`) a unit depends on, and name the replacement the schema gives for where the place sits. A path offered as an example of where a person might put something is not a dependency; check what the path is *doing* before you flag it.
 
+**12. A rubric carries rules, not one adopter's instance of them.** A standard or rubric is applied to many sites, products and teams, so a fact true of only one of them goes stale there and misleads every other: a product's name, a site's pages, a vendor, a price, a supplier's contract wording, the owner's settled decisions. Those belong in the adopter's binding doc, per the schema's [*A rubric binds per adopter*](../docs/skill-agent-schema.md#a-rubric-binds-per-adopter). Ask of each rule, test and note: *would it hold, word for word, for a sibling adopter with a different product?* Flag one that would not, and name the binding it moves to. This is item 9 one level up: item 9 asks whether a rule is stated at the level it applies; this asks whether the unit holds any instance at all.
+
 ## Ignore — owned elsewhere (never re-flag)
 
 - **Broken links, anchors, and code fences missing a language tag** — the markdown linter owns all of it. A backticked path that should be a link is still yours, because that is a judgement about where a rule lives; fence formatting is not.

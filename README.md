@@ -206,6 +206,7 @@ The tooling serves three consumers: **Claude** (the editing workflow) → these 
 | [`casomoltd:docs-style`](skills/docs-style/SKILL.md) | Technical and reference doc convention (rubric) |
 | [`/casomoltd:frontend-design`](skills/frontend-design/SKILL.md) | Distinctive, production-grade frontend UI (rubric) |
 | [`/casomoltd:page-design`](skills/page-design/SKILL.md) | Content-page structure for trust (rubric) |
+| [`casomoltd:check-legal-pages`](skills/check-legal-pages/SKILL.md) | A site's terms, contract and privacy notice against UK consumer and data protection law (rubric) |
 
 Enable the plugin by adding this repo as a marketplace and installing it:
 
@@ -232,6 +233,7 @@ Namespaced agents (`agents/`), each read-only on what it inspects and preloading
 | [`casomoltd:design-xray`](agents/design-xray.md) | A package's structure: map, weights, refactor targets |
 | [`casomoltd:docs-xray`](agents/docs-xray.md) | A docs corpus: map, reference graph, coherence |
 | [`casomoltd:doc-review`](agents/doc-review.md) | One repository doc's shape |
+| [`casomoltd:legal-pages-review`](agents/legal-pages-review.md) | A site's legal pages against the [`check-legal-pages`](skills/check-legal-pages/SKILL.md) rubric |
 | [`casomoltd:skill-review`](agents/skill-review.md) | Changed skills and agent briefs |
 | [`casomoltd:spec-review`](agents/spec-review.md) | An HTML design spec against its authoring rubric |
 
