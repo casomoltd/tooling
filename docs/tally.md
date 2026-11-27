@@ -35,7 +35,7 @@ export default {
     // Optional: the environment variable holding the API key (default below).
     apiKeyEnv: 'TALLY_API_KEY',
     // Optional: a key file for an account that keeps its own (see The API key).
-    apiKeyFile: '~/.config/tally.key',
+    apiKeyFile: '~/.config/<dir>/tally.key',
   },
 };
 ```
@@ -77,7 +77,7 @@ Every block's uuid is derived from the form key and a path within it (`stableUui
 
 ## Undocumented behaviour
 
-These aren't in Tally's API reference. Each was observed by pushing a form and reading it back.
+These aren't in Tally's API reference. Each is what a form pushed and read back shows.
 
 - **Option references must be shaped as version 4 uuids.** Otherwise a choice condition fails with "value type is not allowed for this comparison".
 - **Text is stored as `safeHTMLSchema`.** Tally accepts the documented `html`, converts it, and returns only `safeHTMLSchema`, so the translator sends that and a read-back compares like with like.
@@ -85,7 +85,7 @@ These aren't in Tally's API reference. Each was observed by pushing a form and r
 - **A logic rule must name every group it shows**: the title, help and input groups, or the title stays on screen. A hidden note is the exception: the rule must name the note's block as well as its group, or Tally hides the button and never shows the message.
 - **An email question takes `requireVerification: true`**, which needs a paid Tally plan. The respondent presses Verify, is sent a 6-digit code, and can't go on until they enter it.
 - **Tally's own out-of-range message has fixed wording.** A number question's `rangeMessage` drops Tally's limits and puts a stop message in their place, shown when the answer is `LESS_THAN` the minimum or `GREATER_THAN` the maximum.
-- **A file upload is a `FILE_UPLOAD` block in a `FILE_UPLOAD` group**, with `hasMultipleFiles` and `allowedFiles`, which maps a MIME category to its extensions, `["*"]` for any: `{"image/*": ["*"], "application/*": [".pdf"]}`. Tally lists each file under the box with a way to remove it, so the form needs no list of its own. A required upload has been pushed and accepted. No condition reading an upload has been pushed, so the translator refuses one.
+- **A file upload is a `FILE_UPLOAD` block in a `FILE_UPLOAD` group**, with `hasMultipleFiles` and `allowedFiles`, which maps a MIME category to its extensions, `["*"]` for any: `{"image/*": ["*"], "application/*": [".pdf"]}`. Tally lists each file under the box with a way to remove it, so the form needs no list of its own. A required upload is accepted. The translator refuses a condition that reads an upload.
 - **A date question takes `dateRange: {from, to}`**, ISO dates. The picker offers only dates in it, and a typed date outside it gets Tally's own message and keeps the respondent on the page. `disableDays: ["IN_THE_FUTURE"]` rules out the future.
 - **A checkbox or dropdown condition takes `IS_ANY_OF`.** Tally refuses `IS` on either, even for one option.
 - **`styles` is an object, not the string the reference says:** `{theme, color: {background, text, accent, buttonBackground, buttonText}, font, css}`. A push's settings are merged into the form's, so a setting it does not send is left as it is.
