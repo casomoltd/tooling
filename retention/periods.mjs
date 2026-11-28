@@ -1,12 +1,14 @@
 /**
- * How long Casomo keeps what a reader sends and its records of them, as
- * every Casomo site's privacy page states it: one company, so one set of
- * periods, and a site that names one imports it rather than keeping a copy
- * that drifts. The periods are the company's own, from its record of
- * processing activities; Tally's backup window is Tally's, from its
- * statement, and a processor's own retention statement is linked where a
- * page links it rather than restating it. A period that only one site's
- * forms have stays in that site.
+ * The periods every Casomo site's privacy page states: how long Casomo keeps
+ * what a reader sends and its records, and how soon it answers a complaint.
+ * One company, so one set of periods, and a site that names one imports it
+ * rather than keeping a copy that drifts. The contact and call-recording
+ * periods are the company's own, from its record of processing activities;
+ * the records periods follow a period that law or official guidance sets,
+ * and the complaint period is set by statute, each cited; Tally's backup
+ * window is Tally's, from its statement, and a processor's own retention
+ * statement is linked where a page links it rather than restating it. A
+ * period that only one site's forms have stays in that site.
  *
  * Its types are index.d.mts.
  */
@@ -47,3 +49,23 @@ export const ANTHROPIC_RETENTION_URL =
 /** The days Tally's backups keep deleted form data, as `TALLY_BACKUPS_URL`
  *  states: a fact about Tally's backups, not a promise of ours. */
 export const TALLY_BACKUP_DAYS = 90;
+
+/** The years a company keeps its accounting records after the end of the
+ *  financial year they belong to, as GOV.UK states it
+ *  (https://www.gov.uk/running-a-limited-company/company-and-accounting-records,
+ *  read 28 Nov 2026). */
+export const ACCOUNTING_RECORDS_YEARS = 6;
+
+/** The years correspondence about a data protection request is kept after
+ *  the request is closed: the six-year limitation period for a claim it
+ *  could bear on, whether founded on tort (Limitation Act 1980, s 2,
+ *  https://www.legislation.gov.uk/ukpga/1980/58/section/2) or on contract
+ *  (s 5, https://www.legislation.gov.uk/ukpga/1980/58/section/5); both read
+ *  28 Nov 2026. */
+export const DATA_PROTECTION_RECORDS_YEARS = 6;
+
+/** The days to acknowledge a data protection complaint: Data Protection Act
+ *  2018, s 164A(3)
+ *  (https://www.legislation.gov.uk/ukpga/2018/12/section/164A, in force
+ *  from 19 June 2026, read 28 Nov 2026). */
+export const COMPLAINT_ACKNOWLEDGE_DAYS = 30;

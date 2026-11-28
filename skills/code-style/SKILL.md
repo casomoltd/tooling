@@ -80,6 +80,21 @@ Good: checkout(cart) returns total_of(cart), tax_on(cart), delivery_for(cart),
 Bad:  checkout(cart) holds all three inline, each headed by a comment
 ```
 
+### Remove What Loses Its Last Consumer
+
+A change that removes the last use of something removes that thing too: an asset nothing loads, a script whose output nothing reads, a doc that describes what is gone, a constant or table entry no caller names. Left behind, it reads as live, so the next reader maintains it, cites it or builds on it. An unused-code tool finds an unused export, and a file scan can find an unused static file, but neither sees a generator whose output is orphaned or a doc whose subject was deleted: for those, follow what the removed code used, and ask whether anything else still does.
+
+```text
+Good: the page that showed a set of images is deleted, and so are the images
+      and the script that rendered them
+Bad:  the page is deleted; the images and their script stay, and the script's
+      doc still tells readers to run it
+```
+
+**Enforcement:** for a file in a site's `public/`, the `check-public-assets` bin; otherwise review only, by `code-review` (its "Check a removal against what it used" duty).
+
+**Source:** proposed here, with no external source.
+
 ## Names and literals
 
 ### No Magic Literals

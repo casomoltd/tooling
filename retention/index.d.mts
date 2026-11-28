@@ -22,3 +22,13 @@ export declare const ANTHROPIC_RETENTION_URL: `https://${string}`;
 
 /** The days Tally's backups keep deleted form data, as that statement says. */
 export declare const TALLY_BACKUP_DAYS: number;
+
+/** The years accounting records are kept after their financial year ends. */
+export declare const ACCOUNTING_RECORDS_YEARS: number;
+
+/** The years correspondence about a data protection request is kept after
+ *  the request is closed. */
+export declare const DATA_PROTECTION_RECORDS_YEARS: number;
+
+/** The days to acknowledge a data protection complaint. */
+export declare const COMPLAINT_ACKNOWLEDGE_DAYS: number;

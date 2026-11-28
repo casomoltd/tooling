@@ -8,9 +8,11 @@ import {
   CASOMO_ORGANIZATION,
   CASOMO_UTM,
   COMPANY_COLOPHON,
+  COMPANY_LETTER_LINE,
   COMPANY_REGISTER,
   ICO_REGISTER,
   LINKEDIN,
+  REGISTERED_IN,
   REGISTERED_OFFICE,
   tagged,
 } from "./index.mjs";
@@ -74,6 +76,16 @@ for (const {number, url} of [COMPANY_REGISTER, ICO_REGISTER]) {
 assert.equal(
   REGISTERED_OFFICE,
   "71-75 Shelton Street, Covent Garden, London, WC2H 9JQ",
+);
+// As the company's Companies House record, COMPANY_REGISTER.url, shows it.
+assert.equal(REGISTERED_IN, "England and Wales");
+
+// The business-letter line names all four particulars: name, where
+// registered, number and registered office.
+assert.equal(
+  COMPANY_LETTER_LINE,
+  "Casomo Ltd, registered in England and Wales, company 15030496. "
+    + "Registered office: 71-75 Shelton Street, Covent Garden, London, WC2H 9JQ.",
 );
 
 // The tags Casomo's links carry. Every tagged link a site or the signature

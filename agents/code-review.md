@@ -48,14 +48,15 @@ A split value (one constant defined twice) stays a `code-style` § Guard Cross-P
 
 ## Focus — judgment-level (what lint can't see)
 
-Apply each preloaded rubric, and any the repo holds, in full to its files, and cite each finding by the rule's heading (`code-style` § No Silent Default for a Domain-Selecting Input). The rubrics are where the rules live; this brief does not restate them. Two of them carry a review duty beyond reading the diff:
+Apply each preloaded rubric, and any the repo holds, in full to its files, and cite each finding by the rule's heading (`code-style` § No Silent Default for a Domain-Selecting Input). The rubrics are where the rules live; this brief does not restate them. Three of them carry a review duty beyond reading the diff:
 
 - **Establish the repo's visibility first** (`code-style` § Only where the tracker is visible to the repo's readers): run `gh repo view --json visibility`, or read a `publishConfig` or registry entry, before judging any link or identifier, and check prose (README, docs, manifests) as well as code. In a public repo, apply that section to standards and skills too.
 - **Check a new export or option against its callers** (`code-style` § A Library Takes Only What Its Rule Needs): search the sibling repos the caller names, and flag an option no caller passes.
+- **Check a removal against what it used** (`code-style` § Remove What Loses Its Last Consumer): for each file, export or call the diff deletes, search the repo for anything it alone used and flag what is left with no consumer.
 
 A lint deviation is owned by tooling's [`docs/lint.md`](../docs/lint.md) § Where a deviation lives: flag an ESLint override that disables or relaxes a rule with no comment saying why, and an exempt file kept in `eslint-suppressions.json` instead of an override.
 
-`code-style` holds the review duties that hold for every file, whatever its language: its Comments, Tests and checks, and What the program tells people sections. Apply them to non-code files the diff touches too, where they fit: a comment in a config, copy in a manifest.
+`code-style` holds the review duties that hold for every file, whatever its language: for example its Comments, Tests and checks, and What the program tells people sections. Apply them to non-code files the diff touches too, where they fit: a comment in a config, copy in a manifest.
 
 ## Ignore — owned elsewhere (never re-flag)
 

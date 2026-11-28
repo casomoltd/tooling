@@ -3,7 +3,10 @@
  * typing its own, so no two sites can disagree about the company. Here are the
  * schema.org `Organization` every site names in its JSON-LD, whose `sameAs`
  * ties them all to the same profiles, and the company's entries on the public
- * registers, each by its number and the page that shows it.
+ * registers, each by its number and the page that shows it; and the
+ * company's own wording of those facts, the colophon lines and the
+ * business-letter sentence, so every site states its particulars
+ * identically.
  *
  * Public facts only: the company's name, its mark, the public addresses it
  * is known by, and its public registrations. A person, such as an article's
@@ -68,6 +71,24 @@ export const ICO_REGISTER = Object.freeze({
 export const REGISTERED_OFFICE =
   "71-75 Shelton Street, Covent Garden, London, WC2H 9JQ";
 
+/** The part of the UK the company is registered in, as its record on the
+ *  register, COMPANY_REGISTER above, shows it. */
+export const REGISTERED_IN = "England and Wales";
+
+/**
+ * The company's details a business letter carries, in one sentence: its
+ * registered name, where it is registered, its number and its registered
+ * office (SI 2015/17 regs 24 and 25,
+ * https://www.legislation.gov.uk/uksi/2015/17/regulation/24 and
+ * https://www.legislation.gov.uk/uksi/2015/17/regulation/25; rows C28 and
+ * C29 of the `check-legal-pages` skill). Reading an email the company sends
+ * as a business letter is that skill's inference, so a site's emails end
+ * with it.
+ */
+export const COMPANY_LETTER_LINE = `${CASOMO_ORGANIZATION.name}, registered in `
+  + `${REGISTERED_IN}, company ${COMPANY_NUMBER}. Registered office: `
+  + `${REGISTERED_OFFICE}.`;
+
 /**
  * The lines every site's colophon carries about the company, in order: its
  * registration, its ICO registration and its registered office. A site adds
@@ -76,7 +97,7 @@ export const REGISTERED_OFFICE =
  */
 export const COMPANY_COLOPHON = Object.freeze([
   Object.freeze({
-    text: "Registered in England and Wales, company",
+    text: `Registered in ${REGISTERED_IN}, company`,
     register: COMPANY_REGISTER,
   }),
   Object.freeze({text: "ICO registration", register: ICO_REGISTER}),

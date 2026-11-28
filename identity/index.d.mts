@@ -32,6 +32,13 @@ export declare const ICO_REGISTER: Registration;
 /** The company's registered office, as Companies House holds it. */
 export declare const REGISTERED_OFFICE: string;
 
+/** The part of the UK the company is registered in. */
+export declare const REGISTERED_IN: string;
+
+/** The company's details a business letter carries, in one sentence: name,
+ *  where registered, number and registered office. */
+export declare const COMPANY_LETTER_LINE: string;
+
 /** One line of a colophon: its text, then either the register that proves
  *  it, by number, or the `source` where it is published. */
 export type ColophonLine =

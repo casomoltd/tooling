@@ -6,9 +6,11 @@
 export {
   CASOMO_ORGANIZATION,
   COMPANY_COLOPHON,
+  COMPANY_LETTER_LINE,
   COMPANY_REGISTER,
   ICO_REGISTER,
   LINKEDIN,
+  REGISTERED_IN,
   REGISTERED_OFFICE,
 } from "./organization.mjs";
 export {CASOMO_UTM, tagged} from "./attribution.mjs";

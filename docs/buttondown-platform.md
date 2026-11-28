@@ -47,6 +47,7 @@ What Buttondown does that its documentation doesn't make obvious, for newsletter
   | `subscriber_suppressed` | **no** | nothing works |
 
   A suppression leaves no subscriber record, so there is nothing to PATCH. Its error names two remedies and neither works; its wording, "previously unsubscribed or rejected", covers a spam complaint.
+- **Tags stay after a reader unsubscribes.** An unsubscribe changes the subscriber's state and keeps every tag ([Sign-up and tags](#sign-up-and-tags)), so what the tags record about them outlives their leaving. An automation triggered on a status change clears them: its filter takes one status at a time, so each status needs an automation of its own, and its action removes tags by name, so each tag in use is listed there. Observed in the app, 27 Nov 2026; not in Buttondown's documentation.
 - **There is no custom unsubscribe URL.** No field on the newsletter object takes one.
 - **The log-in (magic-link) email is Buttondown's**, sent from its own address in its own template. No field restyles it.
 
