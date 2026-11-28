@@ -26,6 +26,7 @@
     "tally/",
     "signature/",
     "retention/",
+    "page-meta/",
     "skills/",
     "!hooks/README.md",
     "README.md",
@@ -39,15 +40,16 @@
     "!buttondown/post-check.fixture.mjs",
     "!attribution/tsconfig.json",
     "!signature/tsconfig.json",
-    "!retention/tsconfig.json"
+    "!retention/tsconfig.json",
+    "!page-meta/tsconfig.json"
   ],
   "scripts": {
     "check": "node bin/check-gates.mjs && node bin/verify-pack.mjs && npm run check:private-refs && npm run check:personal-data && npm run lint && npm run check:shell && npm run typecheck && npm run test && npm run lint:md",
     "lint": "eslint .",
     "//check:shell": "shellcheck is the system binary (apt install shellcheck), not an npm package; this checks the repo's own scripts and is not a shared gate.",
     "check:shell": "git ls-files -z '*.sh' | xargs -0 -r -n1 bash -n && git ls-files -z '*.sh' | xargs -0 -r shellcheck",
-    "typecheck": "tsc --noEmit -p hooks/tsconfig.json && tsc --noEmit -p bin/tsconfig.json && tsc --noEmit -p lib/tsconfig.json && tsc --noEmit -p identity/tsconfig.json && tsc --noEmit -p tally/tsconfig.json && tsc --noEmit -p tally/tsconfig.browser.json && tsc --noEmit -p attribution/tsconfig.json && tsc --noEmit -p signature/tsconfig.json && tsc --noEmit -p retention/tsconfig.json",
-    "test": "node hooks/test.mts && node hooks/commit-detail.test.mts && node bin/commit-msg.test.mjs && node bin/check-gates.test.mjs && node bin/check-listed-files.test.mjs && node bin/check-personal-data.test.mjs && node bin/check-routes.test.mjs && node bin/check-public-assets.test.mjs && node lib/html.test.mjs && node bin/remark-lint-agent-preloads.test.mjs && node lib/casomo-config.test.mjs && node bin/buttondown.test.mjs && node buttondown/post-check.test.mjs && node buttondown/post-check.links.test.mjs && node commitlint/index.test.mjs && node readability/index.test.mjs && node identity/index.test.mjs && node tally/translator.test.mjs && node tally/config.test.mjs && node tally/compare.test.mjs && node tally/embed.test.mjs && node tally/frame.test.mjs && node tally/frame.dom.test.mjs && node attribution/index.test.mjs && node signature/rules.test.mjs && node retention/periods.test.mjs && node bin/exports.test.mjs && node bin/render-report.test.mjs",
+    "typecheck": "tsc --noEmit -p hooks/tsconfig.json && tsc --noEmit -p bin/tsconfig.json && tsc --noEmit -p lib/tsconfig.json && tsc --noEmit -p identity/tsconfig.json && tsc --noEmit -p tally/tsconfig.json && tsc --noEmit -p tally/tsconfig.browser.json && tsc --noEmit -p attribution/tsconfig.json && tsc --noEmit -p signature/tsconfig.json && tsc --noEmit -p retention/tsconfig.json && tsc --noEmit -p page-meta/tsconfig.json",
+    "test": "node hooks/test.mts && node hooks/commit-detail.test.mts && node bin/commit-msg.test.mjs && node bin/check-gates.test.mjs && node bin/check-listed-files.test.mjs && node bin/check-personal-data.test.mjs && node bin/check-routes.test.mjs && node bin/check-public-assets.test.mjs && node bin/check-links.test.mjs && node page-meta/facts.test.mjs && node lib/sitemap.test.mjs && node lib/same-site.test.mjs && node lib/pool.test.mjs && node page-meta/rules.test.mjs && node page-meta/snapshot.test.mjs && node lib/html.test.mjs && node bin/remark-lint-agent-preloads.test.mjs && node lib/casomo-config.test.mjs && node bin/buttondown.test.mjs && node buttondown/post-check.test.mjs && node buttondown/post-check.links.test.mjs && node commitlint/index.test.mjs && node readability/index.test.mjs && node identity/index.test.mjs && node tally/translator.test.mjs && node tally/config.test.mjs && node tally/compare.test.mjs && node tally/embed.test.mjs && node tally/frame.test.mjs && node tally/frame.dom.test.mjs && node attribution/index.test.mjs && node signature/rules.test.mjs && node retention/periods.test.mjs && node bin/exports.test.mjs && node bin/render-report.test.mjs",
     "lint:md": "remark --frail --quiet --no-stdout --rc-path bin/skills-lint.config.mjs skills agents docs",
     "build": "echo 'no-op: source-only repo, nothing to build'",
     "prepare": "husky || true",
@@ -114,6 +116,10 @@
     "./html": {
       "types": "./lib/html.types.d.mts",
       "default": "./lib/html.mjs"
+    },
+    "./served-build": {
+      "types": "./lib/served-build.types.d.mts",
+      "default": "./lib/served-build.mjs"
     }
   },
   "bin": {
@@ -122,8 +128,10 @@
     "check-gates": "bin/check-gates.mjs",
     "check-hooks": "bin/check-hooks.sh",
     "check-linear": "bin/check-linear.sh",
+    "check-links": "bin/check-links.mjs",
     "check-listed-files": "bin/check-listed-files.mjs",
     "check-personal-data": "bin/check-personal-data.mjs",
+    "check-page-meta": "bin/check-page-meta.mjs",
     "check-private-refs": "bin/check-private-refs.mjs",
     "check-public-assets": "bin/check-public-assets.mjs",
     "check-routes": "bin/check-routes.mjs",
@@ -142,6 +150,8 @@
     "access": "public"
   },
   "dependencies": {
+    "jsdom": "^26.1.0",
+    "linkinator": "^8.1.0",
     "text-readability": "^1.1.1",
     "zod": "^4.4.1"
   },
@@ -173,7 +183,6 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-sonarjs": "^4.2.2",
     "husky": "^9.1.7",
-    "jsdom": "^26.1.0",
     "marked": "^18.0.14",
     "next": "^16.4.5",
     "react": "^19.3.1",

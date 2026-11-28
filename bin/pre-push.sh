@@ -15,11 +15,15 @@ export PRE_PUSH_REFS
 # gate adds `npm run build` to its own `check`; one that produces no artifact
 # simply doesn't.
 #
-# `check:routes` runs after `check`, not in it: see docs/quality-gates.md,
-# "`check` owns the build". Repos without it skip it. Every gate in PRE_PUSH
+# `check:routes`, `check:page-meta` and `check:links` run after `check`, not
+# in it: each starts the built site, which belongs to a push, not to every
+# commit (docs/quality-gates.md, "`check` owns the build"). Repos without one
+# skip it. Every gate in PRE_PUSH
 # (bin/check-gates.mjs) must be run here.
 npm run check \
   && npm run --if-present check:routes \
+  && npm run --if-present check:page-meta \
+  && npm run --if-present check:links \
   && echo "$PRE_PUSH_REFS" | check-version \
   && echo "$PRE_PUSH_REFS" | check-tags \
   && echo "$PRE_PUSH_REFS" | check-linear

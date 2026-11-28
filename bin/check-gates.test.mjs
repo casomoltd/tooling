@@ -4,11 +4,11 @@
 // than any real repo's current state, which would date the moment it changed.
 import {strict as assert} from "node:assert";
 import {spawnSync} from "node:child_process";
-import {mkdtempSync, rmSync, symlinkSync, writeFileSync} from "node:fs";
+import {mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {evaluate, isGate, referencedGates, REQUIRED} from "./check-gates.mjs";
+import {evaluate, isGate, PRE_PUSH, referencedGates, REQUIRED} from "./check-gates.mjs";
 
 // A package that satisfies every required gate, as the baseline to perturb.
 const chain = (gates) => gates.map((g) => `npm run ${g}`).join(" && ");
@@ -151,6 +151,18 @@ it("still fails through a symlink — it cannot pass by doing nothing", () => {
   const r = runViaSymlink(pkg);
   assert.equal(r.status, 1);
   assert.match(r.stderr, /knip/);
+});
+
+// The pre-push hook runs every PRE_PUSH gate by name, so the list here and
+// the hook cannot drift apart unnoticed.
+it("pre-push.sh runs every PRE_PUSH gate", () => {
+  const hook = readFileSync(new URL("./pre-push.sh", import.meta.url), "utf8");
+  for (const gate of PRE_PUSH) {
+    assert.ok(
+      hook.includes(`npm run --if-present ${gate}`),
+      `pre-push.sh does not run ${gate}`,
+    );
+  }
 });
 
 if (fail.length) {

@@ -43,7 +43,7 @@ export const OPTIONAL = ["check:readability"];
 /** Gates the pre-push hook runs after `check`, never `check` itself: they
  * start a server against the build, which a commit should not pay for.
  * bin/pre-push.sh runs each by name, so the two lists must match. */
-export const PRE_PUSH = ["check:routes"];
+export const PRE_PUSH = ["check:routes", "check:page-meta", "check:links"];
 
 /** A script is a gate only by exact membership or the `check:` prefix — never
  * by heuristic, so `dev`, `start`, `clean`, `lint:fix`, `test:watch`,

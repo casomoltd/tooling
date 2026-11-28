@@ -6,13 +6,13 @@ Every consuming repo is gated locally by git hooks, so code is deployment-ready 
 
 - **pre-commit**: `npm run check`, the repo's full health gate.
 - **commit-msg**: commitlint (house rules and the AI-attribution ban), then [`check-listed-files`](lint.md#the-list).
-- **pre-push**: `npm run check`, then `check:routes` where the repo defines it, then the version, tag and linear-history guards.
+- **pre-push**: `npm run check`, then `check:routes`, `check:page-meta` and `check:links` where the repo defines them, then the version, tag and linear-history guards.
 
 ## `check` owns the build
 
 A repo whose build fails is not healthy, and any assertion that reads build output has to run after the build in the same script. So `build` belongs in `check` and appears nowhere else: declaring it in the pre-push gate as well would give it two owners and build twice.
 
-The exception is `check:routes`, which reads the build outside `check`. It starts a server, which belongs to a push rather than to every commit, so the pre-push hook runs it after `check`.
+The exceptions are `check:routes`, `check:page-meta` and `check:links`, which read the build outside `check`. Each starts a server and `check:links` calls other people's sites, so none belongs in every commit: the pre-push hook runs them after `check`, and `check-gates` refuses them inside it. They share one way to serve the build ([`lib/served-build.mjs`](../lib/served-build.mjs)) and to read its sitemap ([`lib/sitemap.mjs`](../lib/sitemap.mjs)).
 
 ## What every repo's `check` must contain
 

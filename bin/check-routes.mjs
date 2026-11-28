@@ -10,8 +10,8 @@
  * `check` because the pre-commit hook runs `check`, and starting a server
  * belongs to a push, not to every commit.
  *
- * It reads the sitemap Next emits: plain `<loc>` elements, in a urlset or a
- * sitemap index one level deep, its entities read back.
+ * The pages are the ones the sitemap Next emits lists, read by
+ * lib/sitemap.mjs.
  *
  * It then follows the links a site promises will work wherever they were
  * sent, through their redirects, and fails unless the final response is a
@@ -33,29 +33,18 @@
  *      be read, or the server never started
  */
 
-import {spawn} from "node:child_process";
-import {existsSync} from "node:fs";
-import {createServer} from "node:net";
-import {setTimeout as sleep} from "node:timers/promises";
 import {tallyFormHref} from "../tally/embed.mjs";
 import {loadTallyRegistry} from "../tally/config.mjs";
-import {CASOMO_CONFIG_KEYS, loadCasomoConfig} from "../lib/casomo-config.mjs";
-import {decodeEntities} from "../lib/html.mjs";
+import {
+  CASOMO_CONFIG_KEYS, loadCasomoConfig, refuseUnknown,
+} from "../lib/casomo-config.mjs";
+import {HTTP_OK} from "../lib/http.mjs";
+import {SERVED_BUILD_CONCURRENCY, fetchFromBuild} from "../lib/served-build.mjs";
+import {messageOf} from "../lib/errors.mjs";
+import {mapPooled} from "../lib/pool.mjs";
+import {runSiteCheck} from "../lib/site-check.mjs";
+import {sitemapPages} from "../lib/sitemap.mjs";
 import {isEntryPoint} from "./utils.mjs";
-
-const HOST = "127.0.0.1";
-const SITEMAP = "/sitemap.xml";
-// The default distDir; a site that moves it is not supported.
-const BUILD_ID = ".next/BUILD_ID";
-// The site's own `next`, never one `npx` would offer to download.
-const NEXT_BIN = "node_modules/.bin/next";
-const HTTP_OK = 200;
-const READY_POLL_MS = 250;
-const READY_TIMEOUT_MS = 60_000;
-// A page waiting on a dead upstream must fail the push, not hang it.
-const REQUEST_TIMEOUT_MS = 30_000;
-// Enough to keep a few hundred pages quick without starving the server.
-const CONCURRENCY = 8;
 
 /**
  * Something the check requests: its address, how the report names it, and
@@ -69,45 +58,32 @@ const CONCURRENCY = 8;
  *   | {label: string, error: string, status?: never}} Result
  */
 
+const NAME = "check-routes";
+
 /** A sitemap path on the local server.
  *  @param {string} base @param {string} path @returns {Target} */
 export const pageTarget = (base, path) => ({
   url: base + path, label: path, redirect: "manual",
 });
 
-/** A promised link, a site path from the local server and any other address
- *  as written (a protocol-relative one over https), followed to its end; a
- *  link that is neither is a mistake in the config, named as one.
+/** A promised link's target, followed to its end: a site path asked of the
+ *  local server, any other address as written (`readLink` says which).
  *  @param {string} base @param {{target: string, from: string}} link
  *  @returns {Target} */
-export const linkTarget = (base, {target, from}) => {
-  const local = target.startsWith("/") && !target.startsWith("//");
-  const address = target.startsWith("//") ? `https:${target}` : target;
-  if (!local && !URL.canParse(address)) {
-    throw new Error(
-      `${from}: "${target}" is neither a site path nor an absolute address`,
-    );
-  }
+export const linkTarget = (base, link) => {
+  const {local, address} = readLink(link);
+  const {target, from} = link;
   const url = local ? base + target : new URL(address).href;
   return {url, label: `${target}  (${from})`, redirect: "follow"};
 };
 
-/** Request every target, CONCURRENCY at a time; return the ones whose final
- *  answer is not 200, each with its status or the error that stopped it.
+/** Request every target, SERVED_BUILD_CONCURRENCY at a time; return the ones
+ *  whose final answer is not 200, each with its status or the error that
+ *  stopped it.
  *  @param {Target[]} targets */
-export const failing = async (targets) => {
-  const queue = [...targets];
-  /** @type {Result[]} */
-  const failures = [];
-  const worker = async () => {
-    for (let target = queue.shift(); target; target = queue.shift()) {
-      const result = await probe(target);
-      if (result.status !== HTTP_OK) failures.push(result);
-    }
-  };
-  await Promise.all(Array.from({length: CONCURRENCY}, worker));
-  return failures;
-};
+export const failing = async (targets) =>
+  (await mapPooled(targets, SERVED_BUILD_CONCURRENCY, probe))
+    .filter((result) => result.status !== HTTP_OK);
 
 /**
  * Every link the site's config promises: its `routes.links`, then each form
@@ -118,11 +94,14 @@ export const failing = async (targets) => {
  */
 export const linkTargets = async (dir = process.cwd()) => {
   const routes = await loadCasomoConfig(CASOMO_CONFIG_KEYS.routes, dir);
+  refuseUnknown(routes, ["links"], "routes");
   /** @type {string[]} */
   const promised = routes.links ?? [];
   const links = promised.map((target) => ({
     target, from: "routes.links",
   }));
+  // Read each one now, so a bad entry fails before the build is served.
+  links.forEach(readLink);
   const registry = await loadTallyRegistry(dir);
   if (!registry) return links;
   const ids = await registry.ids();
@@ -134,127 +113,38 @@ export const linkTargets = async (dir = process.cwd()) => {
   ];
 };
 
-/** The path and query of every `<loc>` in a sitemap or sitemap index. The
- * sitemap names the production host; the check asks the local server.
- * @param {string} xml */
-const sitemapPaths = (xml) =>
-  [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => {
-    const url = new URL(decodeEntities(loc.trim()));
-    return url.pathname + url.search;
-  });
-
-/** A sitemap index lists other sitemaps, not pages.  @param {string} xml */
-const isSitemapIndex = (xml) => /<sitemapindex[\s>]/.test(xml);
-
-/** @param {unknown} err */
-const message = (err) => (err instanceof Error ? err.message : String(err));
-
-/** @param {string} url @param {RequestInit} [init] */
-const get = (url, init = {}) =>
-  fetch(url, {...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)});
-
-/** A sitemap's text; any answer but 200 is the failure, not a retry.
- *  @param {string} base @param {string} path */
-const readSitemap = async (base, path) => {
-  const res = await get(base + path);
-  if (res.status !== HTTP_OK) throw new Error(`${path} answered ${res.status}`);
-  return res.text();
-};
-
-/** Every page path, once each, following a sitemap index one level down.
- *  @param {string} base @param {string} rootXml */
-const collectPaths = async (base, rootXml) => {
-  if (!isSitemapIndex(rootXml)) return [...new Set(sitemapPaths(rootXml))];
-  const children = await Promise.all(
-    sitemapPaths(rootXml).map((path) => readSitemap(base, path)),
-  );
-  return [...new Set(children.flatMap(sitemapPaths))];
+/** A promised link as a site path or an absolute address (a protocol-
+ *  relative one over https); one that is neither is a mistake in the config,
+ *  named as one.  @param {{target: string, from: string}} link */
+const readLink = ({target, from}) => {
+  const local = target.startsWith("/") && !target.startsWith("//");
+  const address = target.startsWith("//") ? `https:${target}` : target;
+  if (!local && !URL.canParse(address)) {
+    throw new Error(
+      `${from}: "${target}" is neither a site path nor an absolute address`,
+    );
+  }
+  return {local, address};
 };
 
 /** One target's final status, or the error that stopped the request.
  *  @param {Target} target @returns {Promise<Result>} */
 const probe = async ({url, label, redirect}) => {
   try {
-    const res = await get(url, {redirect});
+    const res = await fetchFromBuild(url, {redirect});
     await res.arrayBuffer();
     return {label, status: res.status};
   } catch (err) {
-    return {label, error: message(err)};
+    return {label, error: messageOf(err)};
   }
-};
-
-/** A free local port, so a dev server already on 3000 is never in the way.
- *  @returns {Promise<number>} */
-const freePort = () =>
-  new Promise((resolve, reject) => {
-    const listener = createServer();
-    listener.on("error", reject);
-    listener.listen(0, HOST, () => {
-      const {port} = /** @type {import("node:net").AddressInfo} */ (listener.address());
-      listener.close(() => resolve(port));
-    });
-  });
-
-/** `next start` in its own process group, so the stop reaches `next-server`
- * and not only its launcher. `died` rejects the moment the server fails to
- * spawn or exits, so a dead server fails the check now, not at the timeout.
- * @param {number} port */
-const startServer = (port) => {
-  const server = spawn(NEXT_BIN, ["start", "-p", String(port), "-H", HOST], {
-    stdio: ["ignore", "pipe", "pipe"],
-    detached: true,
-  });
-  /** @type {string[]} */
-  const output = [];
-  server.stdout.on("data", (d) => output.push(String(d)));
-  server.stderr.on("data", (d) => output.push(String(d)));
-  const died = new Promise((_, reject) => {
-    server.on("error", (err) => reject(new Error(`could not start next: ${err}`)));
-    server.on("exit", (code) =>
-      reject(new Error(`next start exited (${code})\n${output.join("")}`)),
-    );
-  });
-  // The exit the stop itself causes is expected, so nothing awaits it then.
-  died.catch(() => {});
-  return {server, output, died};
-};
-
-/** Stop the server's process group; one that has already exited is fine.
- *  @param {import("node:child_process").ChildProcess} server */
-const stopServer = (server) => {
-  if (server.pid === undefined) return;
-  try {
-    process.kill(-server.pid, "SIGTERM");
-  } catch (err) {
-    if (/** @type {NodeJS.ErrnoException} */ (err).code !== "ESRCH") throw err;
-  }
-};
-
-/** The root sitemap once the server answers; keep polling only while the
- * connection is refused.  @param {string} base @param {string[]} output */
-const waitForSitemap = async (base, output) => {
-  const deadline = Date.now() + READY_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    try {
-      return await readSitemap(base, SITEMAP);
-    } catch (err) {
-      if (!(err instanceof TypeError)) throw err;
-    }
-    await sleep(READY_POLL_MS);
-  }
-  throw new Error(`the server never answered ${SITEMAP}\n${output.join("")}`);
 };
 
 /** The verdict on the pages and links, printed; the exit code.
  *  @param {number} pages @param {number} links @param {Result[]} failures */
 const report = (pages, links, failures) => {
-  if (pages === 0) {
-    console.error(`✗ check-routes: ${SITEMAP} lists no pages`);
-    return 1;
-  }
   if (failures.length > 0) {
     console.error(
-      `✗ check-routes: ${failures.length} of ${pages + links} failed`
+      `✗ ${NAME}: ${failures.length} of ${pages + links} failed`
         + ` (${pages} pages, ${links} links)`,
     );
     for (const {label, status, error} of failures) {
@@ -262,49 +152,17 @@ const report = (pages, links, failures) => {
     }
     return 1;
   }
-  console.log(`✓ check-routes: ${pages} pages and ${links} links answered 200`);
+  console.log(`✓ ${NAME}: ${pages} pages and ${links} links answered 200`);
   return 0;
 };
 
-/** Start the server, check every page and link, stop it; the exit code. */
-const run = async () => {
-  let links;
-  try {
-    links = await linkTargets();
-  } catch (err) {
-    console.error(`✗ check-routes: ${message(err)}`);
-    return 1;
-  }
-  const port = await freePort();
-  const base = `http://${HOST}:${port}`;
-  const {server, output, died} = startServer(port);
-  try {
-    const rootXml = await Promise.race([waitForSitemap(base, output), died]);
-    const paths = await collectPaths(base, rootXml);
-    const failures = await failing([
-      ...paths.map((page) => pageTarget(base, page)),
-      ...links.map((link) => linkTarget(base, link)),
-    ]);
-    return report(paths.length, links.length, failures);
-  } catch (err) {
-    console.error(`✗ check-routes: ${message(err)}`);
-    return 1;
-  } finally {
-    stopServer(server);
-  }
-};
-
-const main = async () => {
-  if (!existsSync(BUILD_ID)) {
-    console.error(
-      `✗ check-routes: no ${BUILD_ID}; run \`next build\` first`
-        + " (a custom distDir is not supported)",
-    );
-    process.exit(1);
-  }
-  const code = await run();
-  // The server's pipes can keep node alive past the stop; the check is done.
-  process.exit(code);
-};
+const main = () => runSiteCheck(NAME, linkTargets, async (base, links) => {
+  const paths = await sitemapPages(base);
+  const failures = await failing([
+    ...paths.map((page) => pageTarget(base, page)),
+    ...links.map((link) => linkTarget(base, link)),
+  ]);
+  return report(paths.length, links.length, failures);
+});
 
 if (isEntryPoint(import.meta.url)) await main();

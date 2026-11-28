@@ -4,5 +4,10 @@
     "allowJs": true,
     "checkJs": true
   },
-  "include": ["check-routes.mjs", "check-public-assets.mjs"]
+  "include": [
+    "check-routes.mjs",
+    "check-public-assets.mjs",
+    "check-page-meta.mjs",
+    "check-links.mjs"
+  ]
 }

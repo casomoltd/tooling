@@ -27,6 +27,7 @@ const ALLOWED_PREFIXES = [
   "tally/",
   "signature/",
   "retention/",
+  "page-meta/",
   "tokens/",
   "skills/",
 ];

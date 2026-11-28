@@ -22,6 +22,7 @@ import {
 } from "../readability/markdown.mjs";
 import {decodeEntities, escapeRegExp, startTags} from "../lib/html.mjs";
 import {readerParts, readerText, readPost} from "./post.mjs";
+import {decodedFragment, isTopFragment} from "../lib/fragment.mjs";
 
 /** The banned-word list: `words` are checked, `inContext` words are wrong
  *  in one sense only, which a word match can't tell, so they are not. */
@@ -54,8 +55,6 @@ const FRAGMENT = "#";
 /** Where a fragment directive starts (`#id:~:text=…`); a browser strips it
  *  before it looks up the id. */
 const TEXT_DIRECTIVE = ":~:";
-/** The fragment every page has: a browser scrolls `#top` to the top. */
-const TOP_FRAGMENT = "top";
 /** The prefix GitHub serves a README heading's id with; its script scrolls
  *  `#id` to `user-content-id`. */
 const GITHUB_ID_PREFIX = "user-content-";
@@ -288,19 +287,10 @@ function anchorOf(link) {
   const at = link.indexOf(FRAGMENT);
   if (at < 0) return undefined;
   const raw = link.slice(at + 1).split(TEXT_DIRECTIVE)[0];
-  const decoded = percentDecoded(raw);
+  const decoded = decodedFragment(raw);
   const hashRoute = /^[/!]/.test(raw);
-  if (!raw || decoded.toLowerCase() === TOP_FRAGMENT || hashRoute) return undefined;
+  if (!raw || isTopFragment(decoded) || hashRoute) return undefined;
   return {raw, decoded};
-}
-
-function percentDecoded(raw) {
-  try {
-    return decodeURIComponent(raw);
-  } catch {
-    // An undecodable fragment is looked up as written.
-    return raw;
-  }
 }
 
 /** Every id a start tag on the page carries, and every `<a name>`, which a
