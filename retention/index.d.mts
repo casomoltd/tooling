@@ -10,8 +10,15 @@ export declare const CONTACT_INBOX_DAYS: number;
  *  due for deletion. */
 export declare const CONVERSATION_RECORDS_MONTHS: number;
 
+/** The days after a recorded call before its recording, transcript and notes
+ *  are due for deletion. */
+export declare const CALL_RECORDINGS_DAYS: number;
+
 /** Tally's statement of how long its backups keep deleted form data. */
 export declare const TALLY_BACKUPS_URL: `https://${string}`;
+
+/** Anthropic's statement of how long it keeps an organisation's data. */
+export declare const ANTHROPIC_RETENTION_URL: `https://${string}`;
 
 /** The days Tally's backups keep deleted form data, as that statement says. */
 export declare const TALLY_BACKUP_DAYS: number;
