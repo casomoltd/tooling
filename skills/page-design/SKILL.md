@@ -83,6 +83,8 @@ Each rule is written as construction guidance, with a **Check** a reviewer can a
 
 20. **Cluster related links.** Internal links serve the topical cluster; related links sit at section ends, not dense mid-sentence. (NN/g) **Check:** related links are grouped, not scattered through prose.
 
+22. **No arrow marks a link.** Link styling says it is a link, and rule 17 makes its text say where it goes, so no arrow or chevron is added to one, as an icon or as a character in the anchor. (proposed here; no external source) **Check:** no arrow or chevron, icon or text character such as "→" or "›", sits beside or inside a link, even one whose anchor text passes rule 17.
+
 ### Regulatory framing
 
 21. **Not-advice framing, visibly.** On every page that shows figures, an illustrative-not-advice framing is visibly present, and there are no verdicts or recommendations anywhere — including microcopy. Link to the site's own regulatory-posture statement rather than restating it. (non-negotiable) **Check:** the framing renders on the page; no "the best option is…" language.
