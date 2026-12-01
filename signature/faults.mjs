@@ -11,9 +11,11 @@
 
 import {readdirSync, readFileSync} from "node:fs";
 import {basename, dirname, join} from "node:path";
+import {messageOf} from "../lib/errors.mjs";
+import {escapeRegExp} from "../lib/regexp.mjs";
 import {
-  attribute, DROPPED_MARKUP, escapeRegExp, EXPORT_SCALE, GMAIL_LIMIT,
-  imageTags, PNG_RGB, readPng,
+  attribute, DROPPED_MARKUP, EXPORT_SCALE, GMAIL_LIMIT, imageTags, PNG_RGB,
+  readPng,
 } from "./rules.mjs";
 
 /** @import {Header, SignatureFacts} from "./index.d.mts" */
@@ -97,8 +99,7 @@ function imageFaults(images, {origin, imagesPath, imagesDir}) {
       used.push(name);
       faults.push(...oneImageFaults(tag, name, readFileSync(join(imagesDir, name))));
     } catch (error) {
-      faults.push(`${tag} can't be checked: ${
-        error instanceof Error ? error.message : String(error)}`);
+      faults.push(`${tag} can't be checked: ${messageOf(error)}`);
     }
   }
   for (const file of readdirSync(imagesDir)) {

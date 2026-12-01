@@ -13,7 +13,8 @@
  *   node bin/spec-check.mjs <spec.html>
  */
 import { readFileSync } from 'node:fs';
-import { escapeRegExp, startTags } from '../lib/html.mjs';
+import { startTags } from '../lib/html.mjs';
+import { escapeRegExp } from '../lib/regexp.mjs';
 import { FIGURE_WIDTH_BUDGET } from './utils.mjs';
 
 /** Enough of a stray paragraph to find it in the source. */

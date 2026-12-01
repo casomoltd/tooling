@@ -39,7 +39,7 @@
 import {readFile, readdir} from "node:fs/promises";
 import path from "node:path";
 import {CASOMO_CONFIG_KEYS, loadCasomoConfig} from "../lib/casomo-config.mjs";
-import {escapeRegExp} from "../lib/html.mjs";
+import {escapeRegExp} from "../lib/regexp.mjs";
 import {sameSiteOrigins} from "../lib/same-site.mjs";
 import {isTestFile} from "../lib/test-files.mjs";
 import {loadFacts} from "../page-meta/facts.mjs";
@@ -179,8 +179,7 @@ async function consumerTexts(root, dirs, files) {
     const full = path.join(root, dir);
     return required(() => walk(full), `publicAssets.consumers entry ${dir}`, full);
   }));
-  const isTest = (/** @type {string} */ file) =>
-    isTestFile(path.relative(root, file).split(path.sep).join("/"));
+  const isTest = (/** @type {string} */ file) => isTestFile(root, file);
   // A directory of nothing but tests vouches for no file, so naming it as a
   // consumer is refused like a listed test file, below.
   const allTests = dirs.find(

@@ -12,9 +12,9 @@
 
 import {startTags} from "../lib/html.mjs";
 
-/** A re-export of `@casomoltd/tooling/html`'s `escapeRegExp`, its home, so a
- *  signature test needs one import. */
-export {escapeRegExp} from "../lib/html.mjs";
+/** A re-export of `escapeRegExp`, which `@casomoltd/tooling/html` also
+ *  publishes, so a signature test needs one import. */
+export {escapeRegExp} from "../lib/regexp.mjs";
 
 /** @import * as Signature from "./index.d.mts" */
 

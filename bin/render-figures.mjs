@@ -18,7 +18,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { escapeRegExp } from '../lib/html.mjs';
+import { escapeRegExp } from '../lib/regexp.mjs';
 import { FIGURE_WIDTH_BUDGET } from './utils.mjs';
 
 /** Playwright is a heavy prerequisite this package deliberately does not

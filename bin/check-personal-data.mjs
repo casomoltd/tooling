@@ -38,7 +38,7 @@ import {execFileSync} from "node:child_process";
 import {existsSync, readFileSync, statSync} from "node:fs";
 import path from "node:path";
 import {CASOMO_CONFIG_KEYS, loadCasomoConfig} from "../lib/casomo-config.mjs";
-import {escapeRegExp} from "../lib/html.mjs";
+import {escapeRegExp} from "../lib/regexp.mjs";
 import {isEntryPoint} from "./utils.mjs";
 
 /** Addresses in every repo's own tooling that name no person. */

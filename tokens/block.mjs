@@ -5,7 +5,7 @@
  * generated and a check can tell when it has fallen behind.
  */
 
-import {escapeRegExp} from "../lib/html.mjs";
+import {escapeRegExp} from "../lib/regexp.mjs";
 
 /** The line that closes every generated block, whichever file holds it. */
 export const TOKENS_END = "/* END TOKENS */";

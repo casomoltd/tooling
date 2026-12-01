@@ -20,7 +20,8 @@ import {
 import {
   paragraphsOf, proseOf, withoutCode,
 } from "../readability/markdown.mjs";
-import {decodeEntities, escapeRegExp, startTags} from "../lib/html.mjs";
+import {decodeEntities, startTags} from "../lib/html.mjs";
+import {escapeRegExp} from "../lib/regexp.mjs";
 import {readerParts, readerText, readPost} from "./post.mjs";
 import {decodedFragment, isTopFragment} from "../lib/fragment.mjs";
 

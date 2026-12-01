@@ -35,8 +35,8 @@ export declare function attribute(tag: string, name: string): string;
  *  isn't a PNG. */
 export declare function readPng(bytes: Uint8Array): PngHeader;
 
-/** Text made literal inside a regular expression: a re-export of
- *  `@casomoltd/tooling/html`'s `escapeRegExp`, its home. */
+/** Text made literal inside a regular expression; the same function
+ *  `@casomoltd/tooling/html` publishes. */
 export declare function escapeRegExp(text: string): string;
 
 /** A site's signature and the facts it is checked against. */
