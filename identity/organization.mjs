@@ -1,8 +1,10 @@
 /**
  * Casomo Ltd's public identity, which every Casomo site imports rather than
  * typing its own, so no two sites can disagree about the company. Here are the
- * schema.org `Organization` every site names in its JSON-LD, whose `sameAs`
- * ties them all to the same profiles, and the company's entries on the public
+ * schema.org `Organization` for the company, which a site names in its
+ * JSON-LD as its publisher or, where the site is a brand of its own, as the
+ * `parentOrganization` of its own `Organization`, and whose `sameAs` ties
+ * the sites to the same profiles; the company's entries on the public
  * registers, each by its number and the page that shows it; and the
  * company's own wording of those facts, the colophon lines and the
  * business-letter sentence, so every site states its particulars

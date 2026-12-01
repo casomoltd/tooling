@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Tests for the shared Organization. Every Casomo site prints these values
-// as its publisher, so they are pinned exactly: a typo in a profile address
+// in its JSON-LD, so they are pinned exactly: a typo in a profile address
 // would otherwise pass every structural check and ship to every page.
 import {strict as assert} from "node:assert";
 

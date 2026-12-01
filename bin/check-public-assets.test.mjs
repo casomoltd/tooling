@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // check-public-assets' tests: each way a file counts as used, that an
-// unused file and a node_modules path fail, that a missing directory is
-// refused rather than read as empty, and that the bin really runs when npm
-// reaches it through a symlink.
+// unused file, another site's URL and a node_modules path fail, that a
+// missing directory or setting is refused rather than read as empty, and
+// that the bin really runs when npm reaches it through a symlink.
 import {strict as assert} from "node:assert";
 import {spawnSync} from "node:child_process";
 import {mkdir, mkdtemp, rm, symlink, writeFile} from "node:fs/promises";
@@ -39,11 +39,24 @@ try {
   await put("src/more.ts", "const used = '/shots/joined.png'; const x = 'ab.png';");
   await put("next.config.ts", "const icon = '/configured.png';"
     + " const og = 'https://example.com/og.png';");
+  // Another site's URL whose path matches a file does not make it used:
+  // only the site's own origin comes off before the paths are matched.
+  // Nor does it for a nested file, by its name beside its directory.
+  await put("public/elsewhere.png");
+  await put("public/shots/elsewhere.png");
+  await put("src/email.css", "url(https://cdn.example.net/elsewhere.png)"
+    + " url(https://cdn.example.net/shots/elsewhere.png)");
+  // The site's own origin counts in any form a page may write it.
+  await put("public/www.png");
+  await put("src/share.ts", "const u = 'http://www.example.com/www.png';");
   // A top-level file's bare name in a file with a `//` comment does not
   // make it used: only its full path does.
   await put("src/notes.ts", "// orphan.webp was the old hero");
-  // A test naming a file does not make it used.
+  // A test naming a file does not make it used, under either suffix.
   await put("src/page.test.ts", "'/orphan.webp'");
+  await put("public/spec-only.png");
+  await put("src/page.spec.tsx", "'/spec-only.png'");
+  await put("src/__tests__/page.tsx", "'/spec-only.png'");
   // Nor does a generator outside the consumers.
   await put("scripts/make.mjs", "'/orphan.webp'");
 
@@ -56,31 +69,46 @@ try {
       return ["/built/page-1.webp"];
     },
   };
-  const {stripped, unused} = await publicAssetProblems(root, config);
+  const siteUrl = "https://example.com";
+  const {stripped, unused} = await publicAssetProblems(root, config, siteUrl);
   assert.deepEqual(stripped, ["/fonts/node_modules/face.woff2"]);
   assert.deepEqual(unused.sort(), [
-    "/fonts/node_modules/face.woff2", "/joined.png", "/orphan.webp",
-    "/shots/b.png",
+    "/elsewhere.png", "/fonts/node_modules/face.woff2", "/joined.png",
+    "/orphan.webp", "/shots/b.png", "/shots/elsewhere.png", "/spec-only.png",
   ]);
   console.log("check-public-assets: fails an unused file and a stripped path");
 
   // A missing consumer, consumer file or public/ is refused, never read as
   // empty, which would pass the check on nothing.
   await assert.rejects(
-    publicAssetProblems(root, {...config, consumers: ["sorc"]}), /sorc/);
+    publicAssetProblems(root, {...config, consumers: ["sorc"]}, siteUrl),
+    /sorc/);
   await assert.rejects(
-    publicAssetProblems(root, {...config, consumerFiles: ["next.cfg.ts"]}),
+    publicAssetProblems(
+      root, {...config, consumerFiles: ["next.cfg.ts"]}, siteUrl),
     /consumerFiles entry does not exist/);
-  await assert.rejects(publicAssetProblems(root, {}), /consumers is required/);
+  await assert.rejects(
+    publicAssetProblems(root, {}, siteUrl), /consumers is required/);
+  await assert.rejects(publicAssetProblems(root, config), /origin is required/);
+  await assert.rejects(
+    publicAssetProblems(
+      root, {...config, consumerFiles: ["src/page.test.ts"]}, siteUrl),
+    /consumerFiles entry is a test file/);
+  await assert.rejects(
+    publicAssetProblems(
+      root, {...config, consumers: ["src", "src/__tests__"]}, siteUrl),
+    /src\/__tests__ holds only test files/);
   const empty = await mkdtemp(path.join(os.tmpdir(), "public-assets-empty-"));
-  await assert.rejects(publicAssetProblems(empty, config), /public\//);
+  await assert.rejects(
+    publicAssetProblems(empty, config, siteUrl), /public\//);
   await rm(empty, {recursive: true, force: true});
   console.log("check-public-assets: refuses a missing directory or setting");
 
   // npm installs a bin as a symlink; run the real bin through one, from the
   // fixture, and it must fail on the orphan rather than exit 0 unseen.
   await writeFile(path.join(root, "casomo.config.mjs"),
-    "export default {publicAssets: {consumers: ['src'],"
+    "export default {pageMeta: {siteUrl: 'https://example.com'},"
+    + " publicAssets: {consumers: ['src'],"
     + " consumerFiles: ['next.config.ts'],"
     + " fetchedFromOutside: {'/sig/': 'signature'},"
     + " builtPaths: () => ['/built/page-1.webp']}};");

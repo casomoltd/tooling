@@ -24,6 +24,8 @@ The exceptions are `check:routes`, `check:page-meta` and `check:links`, which re
 
 It fails if a required gate is missing, if one is defined but never run (a dead gate), or if an exception outlives the problem it was written for. Required: `lint`, `typecheck`, `test`, `knip`, `jscpd`, `lint:md`, `spell`, `build`.
 
+A site, which serves a `public/` directory, also runs [`check-public-assets`](../README.md#bin-commands) in `check`: it refuses a file nothing on the site loads, which no unused-code tool sees. It needs `pageMeta.siteUrl` in `casomo.config.mjs`. `check-gates` does not require it, since a library has no `public/`.
+
 A repo opts out by declaring a **reason**. A blank one fails, so an opt-out is never silent, and every exception is printed on each run:
 
 ```json

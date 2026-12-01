@@ -1,8 +1,9 @@
 /**
  * A site's page facts, read from the `pageMeta` key of its casomo.config.mjs
  * and refused, with the key named, where one is malformed:
- *   siteUrl          the production origin, which a canonical link names, and
- *                    which check-links asks of the served build instead
+ *   siteUrl          the production origin, which a canonical link names,
+ *                    which check-links asks of the served build instead, and
+ *                    whose URLs check-public-assets reads as the site's own
  *   thinExemptPaths  pages short by design (a form, a listing), which the
  *                    thin-content advisory skips
  *   hubSpokeGroups   [{hub, spoke, label}]: a hub page that must link every

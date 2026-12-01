@@ -17,6 +17,8 @@
  * What each rule is for, and every exemption, is in `docs/lint.md`.
  */
 
+import {TEST_FILE_GLOBS} from "../lib/test-files.mjs";
+
 /** Lines a function may run to, blank lines and comments not counted:
  *  ESLint's default. */
 const FUNCTION_LINES = 50;
@@ -92,9 +94,7 @@ export const TYPED_RULES = {
  *  literals by design, so function length and magic numbers are not held
  *  against test files; every other limit is. */
 export const TEST_FILES_EXEMPT = {
-  files: [
-    '**/*.test.*', '**/*.spec.*', '**/tests/**', '**/test/**', '**/__tests__/**',
-  ],
+  files: [...TEST_FILE_GLOBS],
   rules: {
     'max-lines-per-function': 'off',
     '@typescript-eslint/no-magic-numbers': 'off',
