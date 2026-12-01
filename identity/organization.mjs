@@ -3,10 +3,9 @@
  * typing its own, so no two sites can disagree about the company. Here are the
  * schema.org `Organization` for the company, which a site names in its
  * JSON-LD as its publisher or, where the site is a brand of its own, as the
- * `parentOrganization` of its own `Organization`, and whose `sameAs` ties
- * the sites to the same profiles; the company's entries on the public
- * registers, each by its number and the page that shows it; and the
- * company's own wording of those facts, the colophon lines and the
+ * `parentOrganization` of its own `Organization`; the company's entries on
+ * the public registers, each by its number and the page that shows it; and
+ * the company's own wording of those facts, the colophon lines and the
  * business-letter sentence, so every site states its particulars
  * identically.
  *
@@ -25,6 +24,10 @@ export const LINKEDIN = Object.freeze({
   showcase: "https://www.linkedin.com/showcase/146767658/",
 });
 
+/** casomo.co.uk's Facebook Page, which the brand's own `Organization` names
+ *  in its `sameAs`. */
+export const FACEBOOK_PAGE = "https://www.facebook.com/casomouk";
+
 /** @type {import("./index.d.mts").CasomoOrganization} */
 export const CASOMO_ORGANIZATION = Object.freeze({
   "@type": "Organization",
@@ -38,9 +41,10 @@ export const CASOMO_ORGANIZATION = Object.freeze({
   // The year the company was incorporated, as its record on the register,
   // COMPANY_REGISTER below, shows it.
   foundingDate: "2023",
+  // The company's own profiles only. A brand site is a separate entity,
+  // linked to this one by its own parentOrganization, so neither the site
+  // nor its profiles belong here.
   sameAs: Object.freeze([
-    "https://casomo.co.uk",
-    "https://www.facebook.com/casomouk",
     LINKEDIN.casomoltd,
     // Where the company's open-source libraries are developed and published.
     "https://github.com/casomoltd",

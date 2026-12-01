@@ -14,6 +14,8 @@ export interface CasomoOrganization {
   /** The year of incorporation, as ISO 8601 `YYYY`, which schema.org's
    *  `Date` takes. */
   readonly foundingDate: `${number}`;
+  /** The company's own profiles; a brand site's are on its own
+   *  `Organization`. */
   readonly sameAs: readonly string[];
 }
 
@@ -75,3 +77,7 @@ export type CasomoLinkedIn = Readonly<Record<
 >>;
 
 export declare const LINKEDIN: CasomoLinkedIn;
+
+/** casomo.co.uk's Facebook Page, which the brand's own `Organization` names
+ *  in its `sameAs`. */
+export declare const FACEBOOK_PAGE: string;

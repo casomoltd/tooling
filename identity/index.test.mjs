@@ -10,6 +10,7 @@ import {
   COMPANY_COLOPHON,
   COMPANY_LETTER_LINE,
   COMPANY_REGISTER,
+  FACEBOOK_PAGE,
   ICO_REGISTER,
   LINKEDIN,
   REGISTERED_IN,
@@ -26,10 +27,6 @@ assert.deepEqual(CASOMO_ORGANIZATION, {
   // The year of incorporation, as the COMPANY_REGISTER page shows it.
   foundingDate: "2023",
   sameAs: [
-    // The NHS-facing site.
-    "https://casomo.co.uk",
-    // The Facebook Page, as its owner gave it.
-    "https://www.facebook.com/casomouk",
     // The LinkedIn company page, by its numeric id.
     "https://www.linkedin.com/company/111967567/",
     // The GitHub organisation and the npm organisation.
@@ -121,5 +118,8 @@ assert.ok(Object.isFrozen(LINKEDIN));
 assert.ok(CASOMO_ORGANIZATION.sameAs.includes(LINKEDIN.casomoltd));
 assert.deepEqual(Object.keys(LINKEDIN).sort(),
   CASOMO_UTM.content.filter((c) => c !== "profile").sort());
+
+// casomo.co.uk's Facebook Page, which the brand's sameAs names.
+assert.equal(FACEBOOK_PAGE, "https://www.facebook.com/casomouk");
 
 console.log("identity: ok");
