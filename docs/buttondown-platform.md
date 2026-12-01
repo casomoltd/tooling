@@ -90,7 +90,8 @@ What Buttondown does that its documentation doesn't make obvious, for newsletter
 - **Web fonts reach few inboxes.** Gmail, Outlook and Yahoo strip them whether `@import`ed or declared with `@font-face`; Apple Mail and iOS Mail honour `@font-face`. The fallback stack is the design for most readers.
 - **Spacing belongs on table cells.** Outlook drops a margin on a table and always honours padding on a cell.
 - **A transactional email's `text/plain` part is the raw HTML of its body**, so a mailbox reader that returns the plain-text part shows markup.
-- **Markdown inside an HTML block is left as text.** A `<div>` wrapping a Markdown list sends its asterisks, dashes and link syntax literally, in the email and on the archive. Write the block's contents as HTML.
+- **Markdown inside an HTML block is left as text.** A `<div>` wrapping a Markdown list sends its asterisks, dashes and link syntax literally, in the email and on the archive. Write the block's contents as HTML, or, for a post sent with `draft`, use a container ([Styled blocks](buttondown.md#styled-blocks)).
+- **Two more CommonMark rules apply to HTML in a post** ([section 4.6](https://spec.commonmark.org/0.31.2/#html-blocks)). Buttondown is assumed to follow them; no send has tested them. A block opened by a tag like `<div>` runs only to the next blank line, so what follows one is read as Markdown. A line holding an `<a>` with its text isn't an HTML block at all, so the text is read as Markdown too.
 - **The archive theme has generic classes of its own**, `.card` among them, so a skin rule on a generic name also matches Buttondown's markup and inherits its styles. Prefix your own classes.
 
 ## Testing a send

@@ -61,6 +61,7 @@ Edit the files, never the dashboard: a dashboard edit is drift, and `npm run but
 - **`tags.json`** is diffed tag by tag, keyed by id, with the name as the fallback for a tag whose id isn't written in yet. `npm run buttondown` reports a tag edited or deleted in the dashboard; `apply` restores an edited one and refuses a deleted one rather than recreating it.
 - **`check <f.md>`** gates one post's copy ([the post gate](#what-check-refuses-in-a-post)), without the key.
 - **`draft`** takes a markdown file whose first line, after any front matter, is `# Subject`. Keep the file outside the repo: once sent, an email is final and Buttondown holds the record of it. The new draft's id is written back into the front matter, so a re-run replaces that draft; `slug` and `description` pass through, with one pair of surrounding quotes removed as YAML would (a quote left open, or another quote mark or a backslash inside, is refused), and `image` sets the post's share image, defaulting to the newsletter's own (Buttondown otherwise takes the post's first picture). A draft already sent is refused rather than rewritten. It runs [the post gate](#what-check-refuses-in-a-post) first and uploads nothing if it fails.
+  - **Styled blocks** are [containers](#styled-blocks), converted to HTML first; the gate then runs on that.
 - **`api`** exists for setting a manual test up and tearing it down. It writes newsletter settings only to the configured newsletter, judged on the path the server routes. Unless the command carries `--send`, it refuses any call that could send an email: a write to the emails that isn't plainly a draft (a create must say `status: draft`; an edit may leave the status out), and any action on an email or a subscriber, such as `publish`, `send-draft` or a reminder. A send is then always a person's deliberate act, and a route Buttondown adds is refused until someone looks at it. Creating an unactivated subscriber still mails a confirmation; that is the manual test's stand-in for a sign-up, so point it at an address you own.
 
 ## The key and the newsletter
@@ -92,12 +93,36 @@ Bare `check` gates the skins and settings; a post is gated by `check <f.md>` ([b
 
 A gate is a module whose default export takes `{root, payload, css, web, email, readToken}` and resolves to a list of problems, empty when clean; the `Check` type in `@casomoltd/tooling/buttondown` declares it.
 
+## Styled blocks
+
+A post is Markdown only. A styled block is a container: a line `:::name`, the contents in Markdown, and a line `:::`. Buttondown sends Markdown written inside HTML as literal text ([why](buttondown-platform.md#email-rendering)), so `draft` replaces each container with the HTML the skins style, and sends the rest of the post exactly as written. The converter is [`containers.mjs`](../buttondown/containers.mjs), which reads the post with `marked`'s own parser, so a `:::` inside a code block is an example and never a container.
+
+| Container | Holds | Sent as |
+|---|---|---|
+| `:::card` | Markdown | `<div class="casomo-card">` |
+| `:::callout` | Markdown | `<div class="casomo-callout">` |
+| `:::figure` | an image line, then its caption as one paragraph, on the next line or after a blank one | `<figure class="casomo-figure">` with the `<img>` and a `<figcaption>` |
+| `:::button` | one link | the link with `class="button"`, in a `<p>` |
+
+The button's `<p>` keeps Buttondown from reading its label as Markdown again ([why](buttondown-platform.md#email-rendering)).
+
+Apostrophes and quotes in a container's text stay as typed, since the gate's spelling and banned-word checks would misread an entity.
+
+A definition written inside a container is sent after its HTML, so a reference link outside it still resolves.
+
+`draft` and `check` refuse a post, naming the line, for:
+
+- a `:::` line that isn't a container: after a paragraph or a list, an opener needs a blank line before it; it needs a known name and a closing `:::`; and a closer needs an open container;
+- an empty container, a container inside a list or a quote, a figure that isn't an image and one caption paragraph, and a button that isn't one link;
+- a container whose HTML would hold a blank line, as a code block with one does, since Buttondown would send the rest as text ([why](buttondown-platform.md#email-rendering));
+- hand-written HTML: any HTML block (a `<div>`, a tag alone on its line), an inline tag with a `class`, and a comment that is unclosed, holds a blank line or a `:::` line, or isn't alone on its lines. A lone `<!-- note -->` and inline HTML in text (`text <br>`) pass.
+
 ## What `check` refuses in a post
 
-`check <file.md>` reads the post as `draft` would send it and runs these checks in the repo it is run from. A problem fails the post; a warning is printed and doesn't. There is no override.
+`check <file.md>` reads the post as `draft` would send it, with each container already [sent as HTML](#styled-blocks). It runs these checks in the repo it is run from. A problem fails the post; a warning is printed and doesn't. There is no override.
 
-- **Shape:** the post is read by the one parser `draft` uses ([`post.mjs`](../buttondown/post.mjs)), so whatever `draft` would refuse fails here first: a body that doesn't open on `# Subject`, an empty `id:` or `image:`, or an `image:` that isn't an absolute URL.
-- **Readability:** the body's paragraphs, scored with the [readability](../readability/index.mjs) formulas, must reach no higher than the repo's `readability.config.mjs` `maxGrade`, else the readability default. Headings, lists, tables, quotes, captions and HTML blocks are left out: dense with figures and titles, they score as hard sentences when they aren't. A post too short to score warns.
+- **Shape:** the post is read by the one parser `draft` uses ([`post.mjs`](../buttondown/post.mjs)), so whatever `draft` would refuse fails here first: a body that doesn't open on `# Subject`, an empty `id:` or `image:`, an `image:` that isn't an absolute URL, a front-matter line that isn't one `key: value` (a wrapped value, a comment line or a block scalar would be misread), or any [styled-block refusal](#styled-blocks), named by its line in the file.
+- **Readability:** the body's paragraphs, scored with the [readability](../readability/index.mjs) formulas, must reach no higher than the repo's `readability.config.mjs` `maxGrade`, else the readability default. Headings, lists, tables, quotes, captions and HTML blocks are left out: dense with figures and titles, they score as hard sentences when they aren't. A card's or callout's paragraphs are scored as written, though they're sent as HTML; a figure's caption and a button's label aren't. A post too short to score warns.
 - **Em dash:** none in the subject, description or body; an en dash in a range passes.
 - **Banned words:** none of the `words` in [`banned-words.json`](../buttondown/banned-words.json), exported as `@casomoltd/tooling/banned-words`. Its `inContext` words are wrong in one sense only ("leverage" as a verb), which a word match can't tell, so they are listed and not checked.
 - **Spelling:** the repo's own cspell reads the subject, description and body, not the front matter, with the config the repo's `spell` script names (`-c` or `--config`), else the first one cspell's own search finds. A repo without cspell fails.

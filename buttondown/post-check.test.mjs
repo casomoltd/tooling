@@ -10,7 +10,7 @@ import {join} from "node:path";
 import {BANNED, bannedIn, checkPost} from "./post-check.mjs";
 import {PLAIN, check, finish, repo, test} from "./post-check.fixture.mjs";
 import {paragraphsOf, proseOf} from "../readability/markdown.mjs";
-import {parsePost} from "./post.mjs";
+import {parsePost, withId} from "./post.mjs";
 
 await test("parsePost reads the fields and refuses a post with no subject", () => {
   const p = parsePost("---\ndescription: A line.\nimage: https://i.test/a.png\n---\n"
@@ -42,6 +42,46 @@ await test("parsePost refuses the front matter `draft` would refuse", () => {
   assert.throws(() => parsePost(head("id:")), /empty `id:`/);
   assert.throws(() => parsePost(head("image: og.png")),
     /image must be an absolute URL/);
+});
+
+await test("parsePost renders a container and names a refused line", () => {
+  assert.match(parsePost("# Hi\n\n:::card\n- a\n:::\n").body,
+    /<div class="casomo-card">\n<ul>\n<li>a<\/li>/);
+  // Front matter and the subject line count: the `<div>` is on line 8.
+  assert.throws(() => parsePost("---\nslug: s\n---\n# Subject\n\nText.\n\n"
+    + "<div class=\"card\">\n- a\n</div>\n"), /^Error: line 8: /);
+});
+
+await test("parsePost reads a CRLF or bare-CR file as any other", () => {
+  const crlf = parsePost("---\r\nslug: s\r\n---\r\n# Subject\r\n\r\n"
+    + ":::card\r\nhi\r\n:::\r\n");
+  assert.equal(crlf.fields.slug, "s");
+  assert.match(crlf.body, /<div class="casomo-card">\n<p>hi<\/p>/);
+  assert.throws(() => parsePost("# Subject\r\rText.\r\r<div>x</div>\r"),
+    /^Error: line 5: a post is Markdown only/);
+});
+
+await test("parsePost refuses front matter it would misread, naming the line", () => {
+  const head = (fm) => `---\n${fm}\n---\n# Subject\n\nBody.\n`;
+  assert.throws(() => parsePost(head("description: Band 5 pay,\n  and more")),
+    /front matter line 3: each field is one `key: value` line/);
+  assert.throws(() => parsePost(head("description: >\n  Band 5")),
+    /front matter line 2: /);
+  assert.throws(() => parsePost(head("# a note")), /front matter line 2: /);
+  assert.equal(parsePost(head("slug: s\n\ndescription: d")).fields.description, "d");
+});
+
+await test("parsePost reads a file that opens on a byte-order mark", () => {
+  const mark = String.fromCodePoint(0xfeff);
+  assert.equal(parsePost(`${mark}---\nslug: s\n---\n# Subject\n\nText.\n`).fields.slug,
+    "s");
+});
+
+await test("withId writes a CRLF post back with clean front matter", () => {
+  const back = withId(parsePost("---\r\nslug: s\r\n---\r\n# Subject\r\n\r\nText.\r\n"),
+    "em_1");
+  assert.equal(back, "---\nid: em_1\nslug: s\n---\n# Subject\n\nText.\n");
+  assert.equal(parsePost(back).fields.id, "em_1");
 });
 
 await test("checkPost refuses an empty `image:`, as draft does", async () => {
@@ -91,6 +131,9 @@ await test("readability over the ceiling fails; a short post only warns", async 
   const short = await check(root, "# S\n\nOne sentence.\n");
   assert.deepEqual(short.problems, []);
   assert.match(short.warnings.join(), /too few to score/);
+  // A card's prose is scored as written, though it's sent as HTML.
+  const card = await check(root, `# S\n\n:::callout\n${hardText.repeat(20)}\n:::\n`);
+  assert.match(card.problems.join(), /readability: grade/);
 });
 
 await test("a caption does not count towards readability", async () => {
@@ -189,6 +232,21 @@ await test("a name on the denylist fails; no denylist warns", async () => {
   const unlisted = await check(repo({denylist: null}), `# S\n\n${PLAIN}\n`);
   assert.deepEqual(unlisted.warnings,
     ["personal data: no .personal-data-denylist; name checking off"]);
+});
+
+await test("the gate reads a card as rendered, its words unchanged", async () => {
+  const root = repo();
+  const card = ":::card\n- It's here. Let's connect.\n:::";
+  const {problems} = await check(root, `# A subject\n\n${PLAIN}\n\n${card}\n`);
+  assert.deepEqual(problems, ["banned words: let's connect"]);
+  const spelled = readFileSync(join(root, "cspell.stdin"), "utf8");
+  assert.match(spelled, /<li>It's here\. Let's connect\.<\/li>/);
+});
+
+await test("the gate refuses hand-written HTML, as draft does", async () => {
+  await assert.rejects(
+    check(repo(), `# A subject\n\n${PLAIN}\n\n<div class="card">\n- a\n</div>\n`),
+    /line 5: a post is Markdown only/);
 });
 
 finish();

@@ -133,8 +133,10 @@ const merge = (parts) => ({
   warnings: parts.flatMap((p) => p.warnings ?? []),
 });
 
+/** Scored on `post.prose`, where a card's prose is Markdown, not the HTML
+ *  the formulas would leave out. */
 function readabilityProblems(post, {maxGrade, wordSubs}) {
-  const result = scoreText(proseOf(paragraphsOf(post.body)), wordSubs);
+  const result = scoreText(proseOf(paragraphsOf(post.prose)), wordSubs);
   if (result.unscored) {
     return {warnings: [`readability: ${result.wordCount} words, too few to score`]};
   }

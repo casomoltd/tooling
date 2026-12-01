@@ -9,9 +9,23 @@
  */
 import {readFile} from "node:fs/promises";
 import {FENCE, FRONT_MATTER} from "../readability/markdown.mjs";
+import {containerProse, renderContainers} from "./containers.mjs";
 
 /** The line that opens a post's body names its subject. */
 const HEADING = "# ";
+/** Line endings other than `\n`. */
+const LINE_ENDING = /\r\n?/g;
+/** A front-matter field: a key at the line's start, then its value. */
+const FIELD = /^([A-Za-z][\w-]*):(.*)$/;
+/** A YAML block scalar's indicator (`>`, `|`, with any modifiers). */
+const BLOCK_SCALAR = /^\s*[>|][+-]?\d*\s*$/;
+/** The file line of the first front-matter field, the one after the
+ *  opening fence: the fence ends in `\n`, so splitting it counts its own
+ *  line plus one. */
+const FIRST_FIELD_LINE = FENCE.split("\n").length;
+/** A UTF-8 byte-order mark, which some Windows editors write first. */
+const BYTE_ORDER_MARK_CODE = 0xfeff;
+const BYTE_ORDER_MARK = String.fromCodePoint(BYTE_ORDER_MARK_CODE);
 
 /** Throws unless an image field holds an absolute URL, since Buttondown
  *  stores a relative one as given and the image then never loads. */
@@ -25,24 +39,38 @@ export function assertAbsoluteUrl(field, value) {
 /**
  * A post split into what `check` and `draft` read. `fields` is the front
  * matter as written, and a key it does not set is absent (`undefined`), as
- * `draft` passes a key through only when set. Refuses a post whose body
- * doesn't open on `# Subject`, an empty `id:` or `image:`, and an `image:`
- * that is not an absolute URL.
+ * `draft` passes a key through only when set. `body` has each container
+ * (`:::card` and the rest) replaced by its HTML (`containers.mjs`), so the
+ * gate checks what is sent; `prose` is the body the readability formulas
+ * score, a card's or callout's Markdown in place of its HTML. Refuses a
+ * post whose body doesn't open on
+ * `# Subject`, an empty `id:` or `image:`, an `image:` that isn't an
+ * absolute URL and whatever `containers.mjs` refuses.
  */
-export function parsePost(raw) {
-  const m = raw.match(FRONT_MATTER);
+export function parsePost(file) {
+  // The post is read, and written back by `withId`, with `\n` line endings
+  // and no byte-order mark, as `marked` and the front-matter fences expect:
+  // a CRLF, bare-CR or BOM-led file reads the same as any other.
+  const unmarked = file.startsWith(BYTE_ORDER_MARK) ? file.slice(1) : file;
+  const text = unmarked.replace(LINE_ENDING, "\n");
+  const m = text.match(FRONT_MATTER);
   const fields = frontMatterFields(m?.[1] ?? "");
-  const lines = (m ? raw.slice(m[0].length) : raw).trimStart().split("\n");
+  const lines = (m ? text.slice(m[0].length) : text).trimStart().split("\n");
   if (!lines[0]?.startsWith(HEADING)) {
     throw new Error("after any front matter, the first line must be `# Subject`");
   }
   assertFrontMatter(fields);
+  const body = lines.slice(1).join("\n");
+  // The body is the tail of the text, so the lines before it give its
+  // first line in the file.
+  const firstLine = text.slice(0, text.length - body.length).split("\n").length;
   return {
-    raw,
+    raw: text,
     hasFrontMatter: Boolean(m),
     fields,
     subject: lines[0].slice(HEADING.length).trim(),
-    body: lines.slice(1).join("\n"),
+    body: renderContainers(body, firstLine),
+    prose: containerProse(body),
   };
 }
 
@@ -96,15 +124,26 @@ function assertFrontMatter(fields) {
   if (fields.image) assertAbsoluteUrl("image", fields.image);
 }
 
-/** Each `key: value` line, split at its first colon and trimmed, with one
- *  pair of surrounding quotes removed. */
+/**
+ * The front matter's fields. Each non-blank line is one `key: value`, split
+ * at its first colon and trimmed, with one pair of surrounding quotes
+ * removed. It reads lines, not YAML: a wrapped value, a comment line or a
+ * block scalar would be misread or dropped, so each is refused, naming its
+ * line. A `#` inside a value is kept as text, so `Issue #3` reads whole.
+ * A post's few fields don't need YAML, and a YAML parser would be a runtime
+ * dependency.
+ */
 function frontMatterFields(text) {
   return Object.fromEntries(text.split("\n")
-    .filter((line) => line.includes(":"))
-    .map((line) => {
-      const at = line.indexOf(":");
-      const key = line.slice(0, at).trim();
-      return [key, scalar(key, line.slice(at + 1).trim())];
+    .map((line, at) => [line, at + FIRST_FIELD_LINE])
+    .filter(([line]) => line.trim())
+    .map(([line, fileLine]) => {
+      const field = line.match(FIELD);
+      if (!field || BLOCK_SCALAR.test(field[2])) {
+        throw new Error(`front matter line ${fileLine}: each field is one `
+          + "`key: value` line, with no wrapped value, comment line or block scalar");
+      }
+      return [field[1], scalar(field[1], field[2].trim())];
     }));
 }
 
@@ -113,9 +152,7 @@ function frontMatterFields(text) {
  * quotes: one matching pair is the quoting, and `''` inside single quotes is
  * one quote mark, as in YAML. A quote left open, or any other quote mark
  * or backslash inside, is one this reader doesn't decode, so it refuses the
- * value rather than send it half read. It reads one line, not YAML: no
- * comments and no block scalars, which a post's few fields don't need and a
- * YAML parser would add as a runtime dependency.
+ * value rather than send it half read.
  */
 function scalar(key, value) {
   const quote = value[0];
