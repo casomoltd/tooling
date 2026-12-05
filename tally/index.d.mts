@@ -197,6 +197,11 @@ export type DropdownQuestion = QuestionBase & {
 export type CheckboxQuestion = QuestionBase & {
   kind: "checkbox";
   options: Option[];
+  /** Shows no heading over the boxes, for an acknowledgement whose one box
+   *  says it all. The title still names the question to the definition and
+   *  in conditions, but no title block is written, so Tally names the
+   *  answer's column itself. */
+  hideTitle?: true;
 };
 
 /** Every kind of question a form can ask. */
@@ -236,7 +241,28 @@ export interface HiddenFields {
   showWhen?: never;
 }
 
-export type Item = Question | Note | HiddenFields;
+/** The currencies a payment is written in: the ones a form takes, so a
+ *  mistyped code fails to compile. Add one when a form takes it. */
+export type Currency = "GBP";
+
+/**
+ * Tally's Stripe payment block: the respondent pays on the form's last page,
+ * and the page's Submit takes the payment. It asks for the payer's name and
+ * email itself and keeps them in the payment's answer. Stripe is connected to
+ * it by hand in Tally's editor, and a push keeps that connection
+ * (docs/tally.md § Payment).
+ */
+export interface Payment {
+  kind: "payment";
+  key: string;
+  /** In the currency's smallest unit, as Tally stores it: pence for GBP. */
+  amount: number;
+  /** The ISO 4217 code, as Tally stores it. */
+  currency: Currency;
+  showWhen?: never;
+}
+
+export type Item = Question | Note | HiddenFields | Payment;
 
 /** Leave this page for another when the conditions hold. */
 export interface Jump {
@@ -271,6 +297,9 @@ export interface Page {
   key: string;
   /** Shown as a heading at the top of the page. */
   title?: string;
+  /** The page's own button label, in place of the form's `pageButton`: on
+   *  the last page, the button that submits, and takes any payment. */
+  button?: string;
   items: Item[];
   rules?: Rule[];
 }
@@ -436,6 +465,7 @@ export declare const BLOCK_TYPES: {
   readonly Logic: "CONDITIONAL_LOGIC";
   readonly CalculatedFields: "CALCULATED_FIELDS";
   readonly HiddenFields: "HIDDEN_FIELDS";
+  readonly Payment: "PAYMENT";
 };
 
 export declare const GROUP_TYPES: {

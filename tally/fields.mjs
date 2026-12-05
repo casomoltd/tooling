@@ -29,6 +29,12 @@ export function hasOptions(question) {
     || question.kind === "checkbox";
 }
 
+/** Whether a question shows no heading, so has no title block to name.
+ *  @param {Question} question @returns {boolean} */
+export function hidesTitle(question) {
+  return question.kind === "checkbox" && question.hideTitle === true;
+}
+
 /** The item a key names, on any page.
  *  @param {Pick<FormDefinition, "pages">} form @param {string} key */
 export function itemByKey(form, key) {

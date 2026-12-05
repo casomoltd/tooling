@@ -4,7 +4,7 @@
  * searching the pages again.
  */
 import {Paths} from "./address.mjs";
-import {hasOptions, isQuestion, uniqueBy} from "./fields.mjs";
+import {hasOptions, hidesTitle, isQuestion, uniqueBy} from "./fields.mjs";
 import {rulesOf} from "./translator.mjs";
 
 /** @import {FormDefinition, Question} from "./index.d.mts" */
@@ -25,9 +25,15 @@ export class FormIndex {
       .map((r) => this.at.block(this.at.messageOf(r.key)));
   }
 
-  /** @param {string} questionKey */
+  /** Throws for a question that hides its title, which writes no title
+   *  block, so a selector for it would match nothing.
+   *  @param {string} questionKey */
   title(questionKey) {
-    return this.at.block(this.at.titleOf(this.question(questionKey).key));
+    const question = this.question(questionKey);
+    if (hidesTitle(question)) {
+      throw new Error(`${questionKey} hides its title, so it has no title block`);
+    }
+    return this.at.block(this.at.titleOf(question.key));
   }
 
   /** @param {string} questionKey */
@@ -61,7 +67,7 @@ export class FormIndex {
       ? [this.at.answer(question.key), ...this.options(questionKey)]
       : [this.input(questionKey)];
     return [
-      this.title(questionKey),
+      ...(hidesTitle(question) ? [] : [this.title(questionKey)]),
       ...(question.help ? [this.at.block(this.at.helpText(question.key))] : []),
       ...inputs,
     ];

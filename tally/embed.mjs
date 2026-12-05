@@ -5,8 +5,8 @@
  * Tally sends each one as a JSON string, `{event, payload}`
  * (https://developers.tally.so/widgets/events, read 6 Oct 2026). A submit's
  * payload carries the respondent's answers, so this reads no more than the
- * event's name and, for a page view, the page number, and returns nothing
- * else: a caller can't pass the answers on because it never receives them.
+ * event's name, a page view's number and a submission's id, and returns
+ * nothing else: a caller can't pass the answers on because it never receives them.
  *
  * It runs in a browser, so it imports nothing; the rest of `./tally` reads
  * files and calls Tally's API, and stays out of a page's bundle.
@@ -59,14 +59,19 @@ export function tallyEmbedSrc(formId, hidden = {}) {
  * @param {{origin: string, data: unknown}} received
  * @param {string} formId
  * @returns {{name: "Tally.FormPageView", page: number}
- *   | {name: "Tally.FormSubmitted"} | undefined}
+ *   | {name: "Tally.FormSubmitted", id: string | undefined} | undefined}
  */
 export function readTallyEvent({origin, data}, formId) {
   if (origin !== TALLY_ORIGIN) return undefined;
   const message = parseMessage(data);
   if (message?.payload.formId !== formId) return undefined;
   const {event, payload} = message;
-  if (event === TALLY_EVENTS.SUBMITTED) return {name: TALLY_EVENTS.SUBMITTED};
+  if (event === TALLY_EVENTS.SUBMITTED) {
+    // The submission's id and nothing else from the payload, which also
+    // holds every answer.
+    const id = typeof payload.id === "string" ? payload.id : undefined;
+    return {name: TALLY_EVENTS.SUBMITTED, id};
+  }
   if (event === TALLY_EVENTS.PAGE_VIEW && typeof payload.page === "number") {
     return {name: TALLY_EVENTS.PAGE_VIEW, page: payload.page};
   }

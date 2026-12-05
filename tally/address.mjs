@@ -118,6 +118,11 @@ export class Paths {
     return `${key}/hidden`;
   }
 
+  /** A payment item's block. @param {string} key */
+  paymentOf(key) {
+    return `${key}/payment`;
+  }
+
   /** A mention in one of the form's settings, by the setting's name.
    *  @param {string} setting */
   mention(setting) {

@@ -29,15 +29,20 @@ assert.deepEqual(
   {name: TALLY_EVENTS.PAGE_VIEW, page: 3},
 );
 
-// A submission, read as its name alone, never its answers.
+// A submission, read as its name and id, never its answers.
 assert.deepEqual(
   readTallyEvent(message(TALLY_EVENTS.SUBMITTED, {
     formId: FORM,
     id: "sub1",
     fields: [{id: "f1", title: "Your name", value: "A Member"}],
   }), FORM),
-  {name: TALLY_EVENTS.SUBMITTED},
+  {name: TALLY_EVENTS.SUBMITTED, id: "sub1"},
 );
+// One whose id is missing or isn't text still counts, with no id to show.
+for (const payload of [{formId: FORM}, {formId: FORM, id: 7}]) {
+  assert.deepEqual(readTallyEvent(message(TALLY_EVENTS.SUBMITTED, payload), FORM),
+    {name: TALLY_EVENTS.SUBMITTED, id: undefined});
+}
 
 // Another origin, another form, and anything that doesn't parse.
 assert.equal(readTallyEvent({

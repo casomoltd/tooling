@@ -12,6 +12,7 @@
  */
 import {mkdir, readFile, writeFile} from "node:fs/promises";
 import path from "node:path";
+import {withoutConnection} from "./payment.mjs";
 import {toBlocks, toSettings} from "./translator.mjs";
 import {BLOCK_TYPES, OPTION_TYPES} from "./vocabulary.mjs";
 
@@ -102,7 +103,10 @@ export async function baseline(store, formKey, code) {
 /** The code's blocks and settings as a version.
  *  @param {Block[]} blocks @param {TallySettings} settings @returns {FormVersion} */
 export function codeVersion(blocks, settings) {
-  return {blocks, settings: Object.fromEntries(Object.entries(settings))};
+  return {
+    blocks: blocks.map(withoutConnection),
+    settings: Object.fromEntries(Object.entries(settings)),
+  };
 }
 
 /** What a push of the form sends, as the command records it, for a site that
@@ -134,7 +138,8 @@ export function liveVersion(live, ...scope) {
   return {
     blocks: live.blocks.map((block) => {
       const known = fields.get(block.uuid);
-      return known ? {...block, payload: pick(block.payload, known)} : block;
+      return withoutConnection(
+        known ? {...block, payload: pick(block.payload, known)} : block);
     }),
     settings: pick(live.settings ?? {}, settings),
   };
@@ -200,8 +205,8 @@ export function unportedEdits(pushed, code, live, name) {
 }
 
 /**
- * The answers a push would delete: every question, option, hidden field and
- * calculation the live form holds that the next version does not. Tally
+ * The answers a push would delete: every question, option, hidden field,
+ * calculation and payment the live form holds that the next version does not. Tally
  * deletes a submission's answers with the block or field that held them, so
  * each is named for the person deciding whether to force it.
  * @param {TallyForm} live
@@ -217,9 +222,9 @@ export function droppedAnswers(live, next) {
 
 /**
  * Each answer a version holds, by the uuid Tally keys it under, with a name
- * for it: a question by its title, an option by its words, a hidden field or a
- * calculation by its name, which sit inside one block, so a field dropped from
- * that block is found too.
+ * for it: a question by its title, an option by its words, a payment as
+ * itself, and a hidden field or a calculation by its name, which sit inside
+ * one block, so a field dropped from that block is found too.
  * @param {VersionBlock[]} blocks
  * @returns {Map<string, string>}
  */
@@ -232,6 +237,8 @@ function answerHolders(blocks) {
       held.set(block.uuid, `question ${JSON.stringify(payload.safeHTMLSchema)}`);
     } else if (OPTION_TYPES.has(block.type)) {
       held.set(block.uuid, `option ${JSON.stringify(payload.text)}`);
+    } else if (block.type === BLOCK_TYPES.Payment) {
+      held.set(block.uuid, "payment");
     }
     for (const [list, what] of FIELD_LISTS) {
       const fields = /** @type {{uuid: string, name: string}[] | undefined} */ (

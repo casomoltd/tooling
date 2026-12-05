@@ -6,8 +6,9 @@ export declare const TALLY_FRAME_HEIGHT: number;
 
 /** A page's handler for each event a form posts, any of them left out. */
 export interface TallyHandlers {
-  /** The form was submitted. */
-  submitted?: () => void;
+  /** The form was submitted, with the submission's id, or undefined when
+   *  Tally sent none (`TallyEvent`). */
+  submitted?: (id: string | undefined) => void;
   /** The reader reached this page of the form, counted from 1. */
   pageView?: (page: number) => void;
 }

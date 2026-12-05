@@ -56,6 +56,21 @@ assert.deepEqual(breaks.at(-1)?.payload,
   {index: 2, isFirst: false, isLast: true, isThankYouPage: true});
 assert.equal(breaks.filter((b) => b.payload.isLast === true).length, 1);
 
+// A page carries the form's button label unless it sets its own: the break
+// that opens a page holds its button, and the form title holds the first's.
+const relabelled = (/** @type {number} */ at) =>
+  at === 0 || at === fixtureForm.pages.length - 1;
+/** @type {FormDefinition} */
+const labelled = {...fixtureForm, pages: fixtureForm.pages.map((page, at) => (
+  relabelled(at) ? {...page, button: "Send"} : page))};
+const labelledBlocks = toBlocks(labelled);
+const buttons = labelledBlocks
+  .filter((b) => b.type === BLOCK_TYPES.FormTitle
+    || (b.type === BLOCK_TYPES.PageBreak && !b.payload.isThankYouPage))
+  .map((b) => /** @type {{label: string}} */ (b.payload.button).label);
+assert.deepEqual(buttons, fixtureForm.pages.map((_, at) => (
+  relabelled(at) ? "Send" : fixtureForm.pageButton)));
+
 // An upload is a FILE_UPLOAD block in a FILE_UPLOAD group that takes any
 // number of images or PDFs; this one is not required.
 const upload = blockAt("papers/input/block");
@@ -262,5 +277,21 @@ const indexed = [
 for (const uuid of indexed) assert.ok(written.has(uuid), `${uuid} is not written`);
 assert.throws(() => new FormIndex({...fixtureForm, pages: [...fixtureForm.pages,
   fixtureForm.pages[0]]}), /share the key/);
+
+// A checkbox that hides its title writes no title block, and the index
+// names none, so nothing points at a block that isn't there.
+/** @type {FormDefinition} */
+const untitled = {...fixtureForm, pages: fixtureForm.pages.map((page) => ({
+  ...page,
+  items: page.items.map((item) => (item.kind === "checkbox" && item.key === "consent"
+    ? {...item, hideTitle: /** @type {const} */ (true)} : item)),
+}))};
+const untitledBlocks = toBlocks(untitled);
+const untitledId = (/** @type {string} */ path) => stableUuid(untitled.key, path);
+assert.ok(!untitledBlocks.some((b) => b.uuid === untitledId("consent/title")));
+assert.ok(untitledBlocks.some((b) => b.uuid === untitledId("consent/option/accepted")));
+assert.ok(!new FormIndex(untitled).questionBlocks("consent")
+  .includes(untitledId("consent/title")));
+assert.throws(() => new FormIndex(untitled).title("consent"), /hides its title/);
 
 console.log("tally translator tests OK");

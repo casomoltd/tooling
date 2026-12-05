@@ -15,9 +15,10 @@
  *
  * A form with no id in the registry is created as a draft and its id written
  * back; a form with one is replaced in place, keeping its uuids and so its
- * answers. A push is refused when it would delete answers the live form holds,
- * because Tally deletes them with the question, option or field, and when it
- * would delete edits made in Tally's editor since the last push. Each refusal
+ * answers, and keeping a payment block's Stripe connection. A push is refused
+ * when it would delete answers the live form holds, because Tally deletes
+ * them with the question, option, field or payment, and when it would
+ * delete edits made in Tally's editor since the last push. Each refusal
  * has its own flag to override it, so getting past one never switches off the
  * other. The editor's unpublished changes are invisible to the API: publish
  * there first.
@@ -27,6 +28,7 @@
  */
 import {readFile, writeFile} from "node:fs/promises";
 import {EDITOR, tallyClient} from "../tally/client.mjs";
+import {keepConnections} from "../tally/payment.mjs";
 import {
   baseline, CHANGE_KINDS, codeVersion, droppedAnswers, formChanges, liveVersion,
   pushedStore, pushRefusal, unportedEdits,
@@ -42,7 +44,8 @@ import {findBlock, TOKENS_END, tokensBlock} from "../tokens/block.mjs";
 
 /** Push over edits made in Tally's editor since the last push. */
 const DISCARD_EDITS = "--discard-edits";
-/** Push a form that drops questions, options or fields holding answers. */
+/** Push a form that drops questions, options, fields or a payment holding
+ *  answers. */
 const DELETE_ANSWERS = "--delete-answers";
 const CHECK = "--check";
 
@@ -141,10 +144,14 @@ async function refuseUnsafe(cmd, live, flags) {
   if (refusal) throw new Error(refusal);
 }
 
-/** Send the form: replace it in place, or create it and record its id.
- *  @param {FormCommand} cmd @param {string | undefined} existing */
-async function send(cmd, existing) {
-  if (existing) return cmd.api.replace(existing, cmd.blocks, cmd.settingsOut);
+/** Send the form: replace it in place, keeping each payment block's Stripe
+ *  connection, or create it and record its id.
+ *  @param {FormCommand} cmd @param {{id: string, form: TallyForm} | undefined} live */
+async function send(cmd, live) {
+  if (live) {
+    return cmd.api.replace(live.id, keepConnections(cmd.blocks, live.form.blocks),
+      cmd.settingsOut);
+  }
   const sent = await cmd.api.create(cmd.blocks, cmd.settingsOut);
   await cmd.registry.record(cmd.form.key, sent.id);
   return sent;
@@ -155,8 +162,11 @@ async function send(cmd, existing) {
 async function push(settings, formKey, flags) {
   const cmd = await formCommand(settings, formKey);
   const existing = await cmd.registry.maybeIdOf(cmd.form.key);
-  if (existing) await refuseUnsafe(cmd, await cmd.api.read(existing), flags);
-  const sent = await send(cmd, existing);
+  const live = existing
+    ? {id: existing, form: await cmd.api.read(existing)}
+    : undefined;
+  if (live) await refuseUnsafe(cmd, live.form, flags);
+  const sent = await send(cmd, live);
   const held = await cmd.api.read(sent.id);
   // Tally adds blocks of its own around what it is sent; only what was sent
   // has to come back.

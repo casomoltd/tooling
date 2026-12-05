@@ -30,7 +30,7 @@ const FORM = "AbC123";
  *  @param {number} [page] */
 function post(origin, formId = FORM, event = TALLY_EVENTS.SUBMITTED, page = 1) {
   dom.window.dispatchEvent(new dom.window.MessageEvent("message", {
-    origin, data: JSON.stringify({event, payload: {formId, page}}),
+    origin, data: JSON.stringify({event, payload: {formId, page, id: "sub1"}}),
   }));
 }
 
@@ -41,7 +41,7 @@ const heard = [];
 const render = (who) => act(() => root.render(h(TallyFrame, {
   formId: FORM, title: "Form", hidden: {},
   on: {
-    submitted: () => heard.push(`${who}:submitted`),
+    submitted: (id) => heard.push(`${who}:submitted ${id}`),
     pageView: (page) => heard.push(`${who}:page ${page}`),
   },
 })));
@@ -57,7 +57,7 @@ assert.ok(document.querySelector("iframe[data-tally-src]"), "the frame is drawn"
 
 post(TALLY_ORIGIN, FORM, TALLY_EVENTS.PAGE_VIEW, 2);
 post(TALLY_ORIGIN);
-assert.deepEqual(heard, ["first:page 2", "first:submitted"]);
+assert.deepEqual(heard, ["first:page 2", "first:submitted sub1"]);
 
 // Another origin, or another form's message, is not this form's.
 post("https://evil.example");
@@ -67,7 +67,7 @@ assert.equal(heard.length, 2);
 // A new handler on the next render is the one called.
 await render("second");
 post(TALLY_ORIGIN);
-assert.equal(heard.at(-1), "second:submitted");
+assert.equal(heard.at(-1), "second:submitted sub1");
 
 // Once the frame is gone, nothing is heard.
 await act(() => root.unmount());

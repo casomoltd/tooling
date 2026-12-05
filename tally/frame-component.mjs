@@ -51,7 +51,7 @@ export function TallyFrame({
   const onTally = useEffectEvent(
     /** @param {TallyEvent} event */ (event) => {
       switch (event.name) {
-        case TALLY_EVENTS.SUBMITTED: on?.submitted?.(); break;
+        case TALLY_EVENTS.SUBMITTED: on?.submitted?.(event.id); break;
         case TALLY_EVENTS.PAGE_VIEW: on?.pageView?.(event.page); break;
         default: {
           // An event TallyEvent gains fails the typecheck here until handled.

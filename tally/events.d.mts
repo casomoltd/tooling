@@ -28,10 +28,12 @@ export declare function tallyEmbedSrc(
 ): string;
 
 /** An event read down to what a page may act on: a page view's number, or
- *  that the form was submitted. Never the answers. */
+ *  that the form was submitted and the submission's id, the one Tally's
+ *  Submissions list shows. Never the answers. The id is undefined when the
+ *  payload carries none, so a page that shows it must say it has none. */
 export type TallyEvent =
   | {name: typeof TALLY_EVENTS.PAGE_VIEW; page: number}
-  | {name: typeof TALLY_EVENTS.SUBMITTED};
+  | {name: typeof TALLY_EVENTS.SUBMITTED; id: string | undefined};
 
 /** One message the page received (a `MessageEvent` will do), read down to a
  *  {@link TallyEvent}, or undefined for any message that is not one of this

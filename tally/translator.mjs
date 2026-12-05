@@ -18,9 +18,10 @@
  */
 import {CONDITIONS, INPUTS, base} from "./emitters.mjs";
 import {
-  answerRef, hasOptions, isQuestion, single, uniqueBy,
+  answerRef, hasOptions, hidesTitle, isQuestion, single, uniqueBy,
 } from "./fields.mjs";
 import {Paths} from "./address.mjs";
+import {checkPayments} from "./payment.mjs";
 import {plainText, richText} from "./rich-text.mjs";
 import {
   ACTION_TYPES, BLOCK_TYPES, CALCULATION, COMPARISONS, CONDITIONALS,
@@ -32,7 +33,7 @@ export {toSettings} from "./settings.mjs";
 /** @import {
  *    Block, BlockType, Condition, DateQuestion, FieldRef, FormDefinition,
  *    GroupType, HiddenFields, Item, Jump, MoneyQuestion, NumberQuestion,
- *    OptionsQuestion, Page, Question, Ratio, Reject, Rule, Text,
+ *    OptionsQuestion, Page, Payment, Question, Ratio, Reject, Rule, Text,
  *  } from "./index.d.mts"
  *  @import {Conditional} from "./fields.mjs" */
 
@@ -80,6 +81,7 @@ export class Translator {
         this.hidden.set(name, item);
       }
     }
+    checkPayments(form.pages);
     uniqueBy(rules, "rule");
     /** @readonly @type {Map<string, Ratio>} */
     this.ratios = new Map(rules
@@ -148,19 +150,20 @@ export class Translator {
   }
 
   formTitle() {
-    // The first page's button is set here: a page break sets only the button
-    // of the page after it.
+    // The first page's button is set here: a break holds its own page's.
+    const [first] = this.form.pages;
+    if (!first) throw new Error(`${this.form.key}: a form needs a page`);
     return this.block({
       path: this.at.formTitle(), label: "form title",
       type: BLOCK_TYPES.FormTitle, groupType: BLOCK_TYPES.Text,
       payload: {
         title: this.form.title, safeHTMLSchema: plainText(this.form.title),
-        button: {label: this.form.pageButton},
+        button: {label: first.button ?? this.form.pageButton},
       },
     });
   }
 
-  /** The button that carries the respondent on from the page before.
+  /** The break that opens a page, carrying that page's button.
    *  @param {Page} page @param {number} index @param {number} last */
   pageBreak(page, index, last) {
     return this.block({
@@ -168,7 +171,7 @@ export class Translator {
       type: BLOCK_TYPES.PageBreak, groupType: BLOCK_TYPES.PageBreak,
       payload: {
         index, isFirst: index === 0, isLast: index === last,
-        button: {label: this.form.pageButton},
+        button: {label: page.button ?? this.form.pageButton},
       },
     });
   }
@@ -214,7 +217,22 @@ export class Translator {
         `${item.key} note`)];
     }
     if (item.kind === "hiddenFields") return [this.hiddenFields(item)];
+    if (item.kind === "payment") return [this.payment(item)];
     return this.question(item);
+  }
+
+  /** Unconnected as written: Stripe is connected in Tally's editor, and a
+   *  push carries the connection across (payment.mjs).
+   *  @param {Payment} item */
+  payment(item) {
+    return this.block({
+      path: this.at.paymentOf(item.key), label: `${item.key} payment`,
+      type: BLOCK_TYPES.Payment, groupType: BLOCK_TYPES.Payment,
+      payload: {
+        isRequired: true, isConfigured: false,
+        currency: item.currency, amount: item.amount,
+      },
+    });
   }
 
   /** @param {HiddenFields} item */
@@ -229,15 +247,16 @@ export class Translator {
     });
   }
 
-  /** A question's title, its help line if any, then its input blocks.
+  /** A question's title, unless it hides it, its help line if any, then its
+   *  input blocks.
    *  @param {Question} question @returns {Block[]} */
   question(question) {
     const hidden = question.showWhen !== undefined;
-    const title = this.block({
+    const title = hidesTitle(question) ? [] : [this.block({
       path: this.at.titleOf(question.key), label: `${question.key} title`,
       type: BLOCK_TYPES.Title, groupType: GROUP_TYPES.Question,
       payload: {safeHTMLSchema: plainText(question.title), isHidden: hidden},
-    });
+    })];
     const help = question.help
       ? [this.textAt(this.at.helpText(question.key), question.help, hidden,
         `${question.key} help`)]
@@ -246,7 +265,7 @@ export class Translator {
     // and its emitter, so the lookup is widened here and nowhere else.
     const inputsOf = /** @type {(t: Translator, q: Question, hidden: boolean) =>
       Block[]} */ (INPUTS[question.kind]);
-    return [title, ...help, ...inputsOf(this, question, hidden)];
+    return [...title, ...help, ...inputsOf(this, question, hidden)];
   }
 
   /**
@@ -259,9 +278,10 @@ export class Translator {
     if (item.kind === "hiddenFields") {
       return [this.at.group(this.at.hiddenOf(item.key))];
     }
+    if (item.kind === "payment") return [this.at.group(this.at.paymentOf(item.key))];
     const help = this.at.helpText(item.key);
     return [
-      this.at.group(this.at.titleOf(item.key)),
+      ...(hidesTitle(item) ? [] : [this.at.group(this.at.titleOf(item.key))]),
       ...(item.help ? [this.at.group(help)] : []),
       this.at.answer(item.key),
     ];

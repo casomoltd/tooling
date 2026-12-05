@@ -25,6 +25,7 @@ export const BLOCK_TYPES = Object.freeze({
   Logic: "CONDITIONAL_LOGIC",
   CalculatedFields: "CALCULATED_FIELDS",
   HiddenFields: "HIDDEN_FIELDS",
+  Payment: "PAYMENT",
 });
 
 /** @type {typeof Types.GROUP_TYPES} */
