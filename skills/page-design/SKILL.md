@@ -69,6 +69,8 @@ Each rule is written as construction guidance, with a **Check** a reviewer can a
 
 15. **Seeded state is presented one way, everywhere on the page.** A tool that opens on a worked example is showing the reader someone else's figures. Opening that way is right — an empty calculator teaches nobody — but the page must then be *consistent* about it. If the headline and the chart state the seeded figures plainly, a single control cannot hedge by hiding itself until the reader has "earned" it, and no label may claim the output is theirs until it is. **Check:** every surface treats untouched defaults the same way, and nothing reads as the reader's own until they have supplied it. Where two states cannot carry the distinction honestly, use three — an example, a partial estimate, and their own data — rather than stretching one word across both.
 
+23. **A clean read.** Nothing is laid over the answer when the reader arrives, and nothing has to be dismissed before reading: no consent or cookie banner, no ad, no pop-up or interstitial, no sticky element over the text. A bar held to an edge of the window passes where it reserves its own space and is never over the answer on arrival. So does a panel or message the reader's own action brings up, which they can dismiss. (proposed here; no external source) **Check:** on first load and as the reader starts to scroll, at a phone width and a desktop width, nothing fixed or sticky sits over the answer or the text, other than an edge bar that reserves its own space, and the reader reaches the answer without closing anything. Scrolled, an edge bar hides no line the reader can't bring into view.
+
 ### Word count
 
 16. **No target.** Comprehensive on the question, nothing else. Length is an output, not an input — never pad to a number, never trim below completeness.
@@ -83,7 +85,7 @@ Each rule is written as construction guidance, with a **Check** a reviewer can a
 
 20. **Cluster related links.** Internal links serve the topical cluster; related links sit at section ends, not dense mid-sentence. (NN/g) **Check:** related links are grouped, not scattered through prose.
 
-22. **No arrow marks a link.** Link styling says it is a link, and rule 17 makes its text say where it goes, so no arrow or chevron is added to one, as an icon or as a character in the anchor. (proposed here; no external source) **Check:** no arrow or chevron, icon or text character such as "→" or "›", sits beside or inside a link, even one whose anchor text passes rule 17.
+22. **No arrow decorates a link or a button.** Link styling says it is a link, and rule 17 makes its text say where it goes, so no arrow or chevron is added to dress a label, as an icon or as a character. An arrow that tells the reader something the words don't is the control's sign and stays: which way it moves, such as back, up or next; that a row opens; that a link leaves the site. (proposed here; no external source) **Check:** take the arrow away. If the reader loses nothing, it was decoration.
 
 ### Regulatory framing
 
