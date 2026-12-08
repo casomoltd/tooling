@@ -52,7 +52,12 @@ function looksSecret(path) {
 // test suite.
 const TEST_PATTERN = /\.test\.[cm]?[jt]s$/i;
 
-const raw = execSync("npm pack --dry-run --json", {encoding: "utf8"});
+// --ignore-scripts: `npm pack` would otherwise run `prepare` (husky), which
+// breaks the hooks when run by a second user of a shared checkout (README,
+// "A checkout shared by two users").
+const raw = execSync("npm pack --dry-run --json --ignore-scripts", {
+  encoding: "utf8",
+});
 const files = JSON.parse(raw)[0].files.map((entry) => entry.path);
 
 const escaped = files.filter(
