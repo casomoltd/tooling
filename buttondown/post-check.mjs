@@ -22,6 +22,8 @@ import {
 } from "../readability/markdown.mjs";
 import {decodeEntities, startTags} from "../lib/html.mjs";
 import {escapeRegExp} from "../lib/regexp.mjs";
+import {sameSitePattern} from "../lib/same-site.mjs";
+import {loadFacts} from "../page-meta/facts.mjs";
 import {readerParts, readerText, readPost} from "./post.mjs";
 import {decodedFragment, isTopFragment} from "../lib/fragment.mjs";
 
@@ -78,14 +80,16 @@ const LINK_TIMEOUT_MS = 10_000;
 
 /**
  * Every problem and warning for the post at `file`, checked as the repo
- * at `root` configures it: `root` picks whose word lists, ceiling and
- * personal-data rules apply, so it has no default. `fetchImpl` is the link
+ * at `root` configures it: `root` picks whose word lists, ceiling,
+ * personal-data rules and site origin apply, so it has no default; a repo
+ * without `pageMeta.siteUrl` is refused. `fetchImpl` is the link
  * fetcher, so a test runs without the network.
  */
 export async function checkPost(file, {root, fetchImpl = fetch}) {
   if (!root) throw new Error("checkPost needs the repo root to check against");
   const post = await readPost(file);
   const config = await loadConfig("readability.config.mjs", root);
+  const {siteUrl} = await loadFacts(root);
   return merge([
     readabilityProblems(post, {
       maxGrade: config.maxGrade ?? DEFAULT_MAX_GRADE,
@@ -96,6 +100,7 @@ export async function checkPost(file, {root, fetchImpl = fetch}) {
     // All of `raw`, front matter too, as an address could sit anywhere.
     await personalDataProblems(post.raw, root),
     await spellingProblems(readerText(post), root),
+    ownOriginProblems(post, siteUrl),
     await linkProblems(post, fetchImpl),
   ]);
 }
@@ -227,15 +232,38 @@ const outputOf = (bin, args, {cwd, input}) => new Promise((resolve) => {
   child.stdin.end(input);
 });
 
+/** Every URL the post links to or loads, the share image included. */
+function urlsOf(post) {
+  return [...new Set([
+    ...linksOf(post.body),
+    ...(/^https?:\/\//.test(post.fields.image ?? "") ? [post.fields.image] : []),
+  ])];
+}
+
+/** Each link on the site's own host written at another spelling of it than
+ *  the canonical origin, `www.` or plain http. The site's server redirects
+ *  it, so the reader lands, but every click costs a hop and a crawler
+ *  reports the link as a redirect. It is read as written, so it needs no
+ *  fetch. `sameSitePattern` says what counts as the site, so the site's
+ *  subdomains and other hosts are left alone. */
+function ownOriginProblems(post, siteUrl) {
+  const canonical = new URL(siteUrl).origin;
+  const onSite = sameSitePattern(canonical);
+  const misspelt = urlsOf(post).filter((link) => onSite.test(link)
+    && URL.canParse(link) && new URL(link).origin !== canonical);
+  return {problems: misspelt.map((link) => {
+    const {pathname, search, hash} = new URL(link);
+    return `link not at the site's origin: ${link}; write `
+      + `${canonical}${pathname}${search}${hash}`;
+  })};
+}
+
 /** Every link in the body, and the share image, fetched: each page once,
  *  however many of its fragments the post links to. When every page failed
  *  for a reason a retry might clear, the check didn't run, which is said
  *  once rather than per page. */
 async function linkProblems(post, fetchImpl) {
-  const urls = [...new Set([
-    ...linksOf(post.body),
-    ...(/^https?:\/\//.test(post.fields.image ?? "") ? [post.fields.image] : []),
-  ])];
+  const urls = urlsOf(post);
   const pages = new Map();
   for (const url of urls) {
     const {fetchHref} = pageOf(url);

@@ -8,7 +8,9 @@ import {mkdtempSync, readFileSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {BANNED, bannedIn, checkPost} from "./post-check.mjs";
-import {PLAIN, check, finish, repo, test} from "./post-check.fixture.mjs";
+import {
+  PLAIN, SITE_CONFIG, check, finish, repo, test,
+} from "./post-check.fixture.mjs";
 import {paragraphsOf, proseOf} from "../readability/markdown.mjs";
 import {parsePost, withId} from "./post.mjs";
 
@@ -205,6 +207,8 @@ await test("cspell failing, missing or misconfigured fails the post", async () =
     repo({pkg: {scripts: {spell: "cspell -c gone.json"}}}), `# S\n\n${PLAIN}\n`);
   assert.match(misnamed.problems.join(), /names gone\.json, which doesn't exist/);
   const bare = mkdtempSync(join(tmpdir(), "post-check-"));
+  writeFileSync(join(bare, "casomo.config.mjs"),
+    `export default ${JSON.stringify(SITE_CONFIG)};\n`);
   const none = await check(bare, `# S\n\n${PLAIN}\n`);
   assert.match(none.problems.join(), /cspell is not installed/);
 });
@@ -219,10 +223,17 @@ await test("personal data fails, and a repo's allowEmail lets an address by",
     assert.deepEqual(plain.problems, ["personal data, line 3: email address"]);
     const root = repo();
     writeFileSync(join(root, "casomo.config.mjs"), "export default "
-      + "{personalData: {allowEmail: [/@realmail\\.co\\.uk$/]}};\n");
+      + "{personalData: {allowEmail: [/@realmail\\.co\\.uk$/]}, "
+      + `pageMeta: ${JSON.stringify(SITE_CONFIG.pageMeta)}};\n`);
     const allowed = await check(root, text);
     assert.deepEqual(allowed.problems, []);
   });
+
+await test("a repo with no pageMeta.siteUrl is refused", async () => {
+  const root = repo();
+  writeFileSync(join(root, "casomo.config.mjs"), "export default {};\n");
+  await assert.rejects(check(root, `# S\n\n${PLAIN}\n`), /pageMeta\.siteUrl/);
+});
 
 await test("a name on the denylist fails; no denylist warns", async () => {
   const listed = await check(repo({denylist: "Jane Example\n"}),

@@ -13,6 +13,11 @@ import {checkPost} from "./post-check.mjs";
 export const PLAIN = Array.from({length: 30},
   () => "The pay rise is small. Tax takes part of it.").join(" ");
 
+/** The test repo's own origin, `pageMeta.siteUrl`. */
+export const SITE = "https://site.test";
+/** The config every test repo starts from: the origin the gate requires. */
+export const SITE_CONFIG = {pageMeta: {siteUrl: SITE}};
+
 /** The stand-in cspell's mode: its owner may run it. */
 const EXECUTABLE = 0o755;
 
@@ -31,8 +36,9 @@ export async function test(name, fn) {
 /**
  * A repo whose stand-in cspell reports each word in `unknown`, or exits
  * with `crash` and no output. It writes its arguments to `cspell.args`.
+ * Its config is SITE_CONFIG.
  */
-export function repo({unknown = [], crash, config = {}, denylist = "", pkg} = {}) {
+export function repo({unknown = [], crash, denylist = "", pkg} = {}) {
   const root = mkdtempSync(join(tmpdir(), "post-check-"));
   const bin = join(root, "node_modules", ".bin");
   mkdirSync(bin, {recursive: true});
@@ -44,7 +50,7 @@ export function repo({unknown = [], crash, config = {}, denylist = "", pkg} = {}
     + `${lines.join("\n")}\nexit ${status}\n`);
   chmodSync(join(bin, "cspell"), EXECUTABLE);
   writeFileSync(join(root, "casomo.config.mjs"),
-    `export default ${JSON.stringify(config)};\n`);
+    `export default ${JSON.stringify(SITE_CONFIG)};\n`);
   if (denylist !== null) writeFileSync(join(root, ".personal-data-denylist"), denylist);
   if (pkg) writeFileSync(join(root, "package.json"), JSON.stringify(pkg));
   return root;

@@ -1,10 +1,13 @@
 #!/usr/bin/env node
-// Tests for the post copy gate's link check: each link's status, and each
-// fragment looked up on its page. Every link goes to a stubbed fetch, so
-// nothing reaches the network.
+// Tests for the post copy gate's link check: each link's status, each
+// fragment looked up on its page, and each link to the site's own host
+// written at its origin. Every link goes to a stubbed fetch, so nothing
+// reaches the network.
 import {strict as assert} from "node:assert";
 import {linksOf} from "./post-check.mjs";
-import {PLAIN, check, finish, repo, stubFetch, test} from "./post-check.fixture.mjs";
+import {
+  PLAIN, SITE, check, finish, repo, stubFetch, test,
+} from "./post-check.fixture.mjs";
 
 await test("linksOf finds each link once, and none inside code", () => {
   const links = linksOf("[a](https://a.test) <a href=\"https://b.test\">b</a> "
@@ -259,5 +262,34 @@ await test("a missing page linked by two fragments is reported once, by page",
       {[missing]: 404}).result;
     assert.deepEqual(problems, [`link 404: ${missing}`]);
   });
+
+/** The problems a post linking each of `links` gets, every fetch a 200. */
+const originProblems = async (links, front = "") => {
+  const body = links.map((l) => "[x](" + l + ")").join(" ");
+  return (await check(repo(), `${front}# S\n\n${PLAIN} ${body}\n`)).problems;
+};
+
+await test("a link to the site at www or http fails, naming the origin's form",
+  async () => {
+    const www = SITE.replace("//", "//www.");
+    const http = SITE.replace("https:", "http:");
+    assert.deepEqual(
+      await originProblems([`${www}/glossary`, `${http}/pay?band=5#tax`]), [
+        `link not at the site's origin: ${www}/glossary; write ${SITE}/glossary`,
+        `link not at the site's origin: ${http}/pay?band=5#tax; write `
+          + `${SITE}/pay?band=5#tax`,
+      ]);
+  });
+
+await test("the site's origin, its subdomains and other hosts pass", async () => {
+  assert.deepEqual(await originProblems([`${SITE}/glossary`, SITE,
+    SITE.replace("//", "//news."), "https://www.other.test/a"]), []);
+});
+
+await test("the share image is held to the site's origin too", async () => {
+  const image = `${SITE.replace("//", "//www.")}/i.png`;
+  assert.deepEqual(await originProblems([], `---\nimage: ${image}\n---\n`),
+    [`link not at the site's origin: ${image}; write ${SITE}/i.png`]);
+});
 
 finish();
