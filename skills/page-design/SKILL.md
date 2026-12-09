@@ -71,6 +71,12 @@ Each rule is written as construction guidance, with a **Check** a reviewer can a
 
 23. **A clean read.** Nothing is laid over the answer when the reader arrives, and nothing has to be dismissed before reading: no consent or cookie banner, no ad, no pop-up or interstitial, no sticky element over the text. A bar held to an edge of the window passes where it reserves its own space and is never over the answer on arrival. So does a panel or message the reader's own action brings up, which they can dismiss. (proposed here; no external source) **Check:** on first load and as the reader starts to scroll, at a phone width and a desktop width, nothing fixed or sticky sits over the answer or the text, other than an edge bar that reserves its own space, and the reader reaches the answer without closing anything. Scrolled, an edge bar hides no line the reader can't bring into view.
 
+24. **Every block adds something.** Rule 3's test applied to links and FAQs: a block that hands the reader nothing the page hasn't already given is padding. (proposed here; no external source) Two forms are common:
+    - **A bare-link run:** a line or row of links in the page body with no sentence saying what each answers, such as a row of links to sibling pages under a table or card that already names each of them. Where a set of links has to be on the page, put them on the names the page already shows, or under a sentence that raises them. A labelled navigation block (a contents list, a related rail) isn't a run; its links are judged one by one.
+    - **An FAQ that restates the page:** a question the hero, a heading, a table or the body already answers, such as a question about the page's headline figure, answered with the figure the hero already shows. An FAQ answers an edge case the page doesn't cover; which questions earn one is the copy standard's.
+
+    **Check:** no row of links in the body without a sentence saying what it offers, and no FAQ whose answer is already on the page. Either fails the check.
+
 ### Word count
 
 16. **No target.** Comprehensive on the question, nothing else. Length is an output, not an input — never pad to a number, never trim below completeness.
@@ -83,7 +89,7 @@ Each rule is written as construction guidance, with a **Check** a reviewer can a
 
 19. **Provenance names the source AND the position in it.** Where a figure is read off a published table, name enough of it that a reader can find the same row. A tier, grade or category alone is half an answer whenever the table has steps within it — two products in the same tier can hold different prices. Name the table and the position on it. **Check:** every derived figure states what it was read off, at a granularity that identifies one row.
 
-20. **Cluster related links.** Internal links serve the topical cluster; related links sit at section ends, not dense mid-sentence. (NN/g) **Check:** related links are grouped, not scattered through prose.
+20. **Cluster related links.** Internal links serve the topical cluster; related links sit at section ends, not dense mid-sentence. (NN/g) A group sits under a sentence that says what its links offer the reader, and is never a bare run (rule 24). **Check:** related links are grouped, not scattered through prose, and each group says what it offers.
 
 22. **No arrow decorates a link or a button.** Link styling says it is a link, and rule 17 makes its text say where it goes, so no arrow or chevron is added to dress a label, as an icon or as a character. An arrow that tells the reader something the words don't is the control's sign and stays: which way it moves, such as back, up or next; that a row opens; that a link leaves the site. (proposed here; no external source) **Check:** take the arrow away. If the reader loses nothing, it was decoration.
 
