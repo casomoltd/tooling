@@ -1,0 +1,55 @@
+# Tags a release for a repo that integrates on dev and releases by merging dev
+# into main. The calling repo runs it on a push to main.
+name: Tag release
+
+on:
+  workflow_call:
+    outputs:
+      tag:
+        description: The tag this run made, or empty when the release already had one
+        value: ${{ jobs.tag.outputs.tag }}
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # pushes the tag
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # every tag, and the merge's second parent
+      # Tags the dev commit the merge released, not the merge itself: dev never
+      # holds the merge, so git describe there couldn't see a tag on it.
+      - name: Tag the release
+        id: tag
+        run: |
+          TAG="v$(jq -er .version package.json)"
+          RELEASED="$(git rev-parse --verify --quiet "HEAD^2" || true)"
+          TAGGED="$(git rev-parse --verify --quiet "refs/tags/$TAG^{commit}" || true)"
+          # Tagged by hand before the push, or by an earlier run of this job.
+          if [ -n "$TAGGED" ] && { [ "$TAGGED" = "$(git rev-parse HEAD)" ] || [ "$TAGGED" = "$RELEASED" ]; }; then
+            echo "::notice::$TAG already marks this release."
+            exit 0
+          fi
+          if [ -n "$TAGGED" ]; then
+            echo "::error::$TAG marks an earlier release: merge a version bump into dev, then dev into main."
+            exit 1
+          fi
+          if [ -z "$RELEASED" ]; then
+            echo "::error::main takes a merge commit from dev, and this isn't one."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$RELEASED" origin/dev; then
+            echo "::error::This merge's commits aren't on dev, so $TAG isn't tagged."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "$TAG" "$RELEASED"
+          git push origin "refs/tags/$TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"

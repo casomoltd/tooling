@@ -1,0 +1,59 @@
+# Answers a comment that says @claude, for a repo that calls this workflow from
+# its own issue_comment and pull_request_review_comment events. The first covers
+# an issue and a PR's conversation, the second a line of its diff.
+name: Claude
+
+on:
+  workflow_call:
+    # Identifiers, not credentials: the Console's federation rule decides which
+    # repo and event may use them.
+    inputs:
+      federation-rule-id:
+        type: string
+        required: true
+      organization-id:
+        type: string
+        required: true
+      service-account-id:
+        type: string
+        required: true
+      workspace-id:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  reply:
+    # The action itself refuses a commenter without write access, before it
+    # calls Claude.
+    if: contains(github.event.comment.body, '@claude')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # fetches the branch; the push is the Claude app's own
+      id-token: write # signs in to Claude and to its GitHub App, with no secret
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The action fetches with the checkout's token, then removes it and pushes as
+      # its app, so the checks on its commits start by themselves. It can't find the
+      # token where checkout v6 and later keep it, so the checkout keeps none, and
+      # this writes it where the action looks. Drop both once
+      # https://github.com/anthropics/claude-code-action/issues/1721 is fixed.
+      - name: Give the action a token it can remove
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          BASIC="$(printf 'x-access-token:%s' "$TOKEN" | base64 --wrap=0)"
+          echo "::add-mask::$BASIC"
+          git config "http.$GITHUB_SERVER_URL/.extraheader" "AUTHORIZATION: basic $BASIC"
+      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          anthropic_federation_rule_id: ${{ inputs.federation-rule-id }}
+          anthropic_organization_id: ${{ inputs.organization-id }}
+          anthropic_service_account_id: ${{ inputs.service-account-id }}
+          anthropic_workspace_id: ${{ inputs.workspace-id }}
+          claude_args: --model claude-sonnet-5-5 --max-turns 20

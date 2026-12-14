@@ -6,7 +6,7 @@ Every consuming repo is gated locally by git hooks, so code is deployment-ready 
 
 - **pre-commit**: `npm run check`, the repo's full health gate.
 - **commit-msg**: commitlint (house rules and the AI-attribution ban), then [`check-listed-files`](lint.md#the-list).
-- **pre-push**: `npm run check`, then `check:routes`, `check:page-meta` and `check:links` where the repo defines them, then the version, tag and linear-history guards.
+- **pre-push**: `npm run check`, then `check:routes`, `check:page-meta` and `check:links` where the repo defines them, then the version, tag and linear-history guards. The version and tag guards act on a push to `main`, which a repo [released by pull request](release.md#releasing-by-pull-request) never makes.
 
 ## `check` owns the build
 

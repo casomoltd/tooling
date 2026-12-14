@@ -16,6 +16,8 @@ Steps 3 and 6 are what a Claude Code session adds; step 7's hooks apply to every
 
 A commit never bumps the version or pushes; that is the release ([Releases](release.md)).
 
+In a repo [released by pull request](release.md#releasing-by-pull-request), a branch is squashed to one commit before its pull request opens, so `main` reads as one commit per change.
+
 ## The command
 
 ```text

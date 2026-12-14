@@ -30,7 +30,7 @@ Shared linting, formatting, commit config, and CLI tools for Casomo Ltd's repos.
 |---|---|
 | `check-version` | Pre-push guard — rejects push if `package.json` version hasn't changed vs `origin/main` |
 | `check-tags` | Pre-push guard — on a push to `main`, wants `push.followTags`, so the version tag ships with its bump |
-| `check-linear` | Pre-push guard — rejects a push that would put a merge commit on the remote. History is linear; a branch catches up by rebasing. Only what the push adds is judged, so merges already on the remote stay |
+| `check-linear` | Pre-push guard — rejects a push that would add a merge commit no remote branch already holds. A branch catches up by rebasing |
 | `pre-push` | Husky pre-push hook — the push gate ([what it runs](docs/quality-gates.md#the-hooks)) |
 | `check-routes` | Pre-push gate for a Next.js site — starts `next start` against the build `check` made, requests every page in `/sitemap.xml` and follows the links a site promises (`routes.links` in `casomo.config.mjs`, and each form in its `tally` registry) through their redirects, and fails if any final response is not a 200 ([how](bin/check-routes.mjs)). Run it as `"check:routes": "check-routes"`; [why it runs on push](docs/quality-gates.md#check-owns-the-build) |
 | `check-page-meta` | Pre-push gate for a Next.js site — judges each sitemap page's rendered tags against [the rules](page-meta/rules.mjs): a missing or broken tag fails; a length, a thin page or a canonical naming another page warns. The site's facts are `pageMeta` in `casomo.config.mjs` ([what they are](page-meta/facts.mjs)), the em-dash ban among them, which a site opts into. Run it as `"check:page-meta": "check-page-meta"`; [why it runs on push](docs/quality-gates.md#check-owns-the-build) |

@@ -1,0 +1,37 @@
+# Passes a pull request into main only when it is a release: dev, carrying a
+# version that isn't tagged yet. The calling repo runs it on its pull requests
+# into main, and main's ruleset requires it.
+name: Check release
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # A caller's ruleset requires this job by its name, after the caller's own job:
+  # renaming it leaves their releases waiting on a check that never runs.
+  check:
+    runs-on: ubuntu-latest
+    env:
+      HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+      HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+    steps:
+      - name: Check the PR comes from dev
+        run: |
+          if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ] || [ "$HEAD_BRANCH" != dev ]; then
+            echo "::error::main takes releases from dev only: change this PR's base to dev."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Check the version isn't released
+        run: |
+          TAG="v$(jq -er .version package.json)"
+          FOUND="$(git ls-remote --tags origin "refs/tags/$TAG")"
+          if [ -n "$FOUND" ]; then
+            echo "::error::$TAG is already released: merge a version bump into dev first."
+            exit 1
+          fi
