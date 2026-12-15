@@ -52,6 +52,16 @@ export const bashCases: BashCase[] = [
   {command: "git push origin +main", verdict: "deny", id: "git-force-push"},
   // --force-with-lease is the safe variant: confirm, don't hard-block.
   {command: "git push --force-with-lease", verdict: "ask", id: "git-push-confirm"},
+  // `--force-if-includes` narrows a lease: the pair is asked about, and a bare
+  // `--force` beside it is still refused.
+  {
+    command: "git push --force-with-lease --force-if-includes -u origin task",
+    verdict: "ask", id: "git-push-confirm",
+  },
+  {
+    command: "git push --force-if-includes --force origin main",
+    verdict: "deny", id: "git-force-push",
+  },
   {command: "git reset --hard HEAD~3", verdict: "deny", id: "git-reset-hard"},
   {command: "git rebase -i HEAD~2", verdict: "deny", id: "git-rebase-interactive"},
   {command: "git tag -d v1.0.0", verdict: "deny", id: "git-tag-delete"},

@@ -98,8 +98,9 @@ const gitRules = [
       "Force-pushing rewrites published history. Blocked — if a remote " +
       "rewrite is genuinely required, ask the user to run it themselves.",
     // `--force` (not the lease form), `-f`, or a `+` refspec such as `+main`.
-    matches: (i) => gitRuns(i, "push", String.raw`${REST}(?:--force(?!-with-lease)\b`
-      + String.raw`|${shortFlag("f")}|\s\+\S)`),
+    // `--force-if-includes` only narrows a lease, so it's the lease form too.
+    matches: (i) => gitRuns(i, "push", String.raw`${REST}(?:--force`
+      + String.raw`(?!-with-lease|-if-includes)\b|${shortFlag("f")}|\s\+\S)`),
   },
   {
     id: "git-reset-hard",
