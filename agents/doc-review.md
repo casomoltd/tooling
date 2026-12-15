@@ -30,6 +30,8 @@ A doc can be correct in every sentence and still fail this review. Correctness i
 
 ## Scope
 
+Where Grep isn't offered, search with `rg` through Bash.
+
 Read the **whole doc**, not a diff. Shape findings are about proportion and order, which a diff cannot show: a section is only furniture relative to what else is in the file, and the substance can only be buried relative to how much precedes it.
 
 Focus 9 looks beyond the doc, for its own process or rule only. Focus 10 looks to the doc of the dependency a statement is about.

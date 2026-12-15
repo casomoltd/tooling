@@ -74,6 +74,16 @@ export const bashCases: BashCase[] = [
   // bare — prints, doesn't bump
   {command: "npm version", verdict: null},
   {command: "npm i -D eslint", verdict: null},
+  // A global flag that belongs to another command, not to the install.
+  {command: "git config --global user.name x", verdict: null},
+  {command: "npm i eslint && git config --global user.name x", verdict: null},
+  {command: "npm ci; npm i eslint; npm ls -g", verdict: null},
+  {
+    command: "git config --global a b && npm i -g eslint",
+    verdict: "deny", id: "npm-global-install",
+  },
+  {command: "npm i eslint 2>&1 -g", verdict: "deny", id: "npm-global-install"},
+  {command: "npm i eslint &>log -g", verdict: "deny", id: "npm-global-install"},
   // Every commit is asked about, in any form; AI-attribution stays
   // commitlint's job. Options between git and its verb are seen through.
   {

@@ -28,6 +28,7 @@ Run alone, never chained after a `git add` or before a `git push`.
 
 - **`cd` and absolute paths** name the repo outright, so the prompt can say which repo the commit lands in, and a commit never depends on which directory the shell happened to be in.
 - **`-F`** takes the message from the file step 4 wrote and step 5 checked. `-m` would send text nothing has checked.
+- **The header is at most 50 characters; count it before running the gate.**
 - **One form** is what the confirmation prompt can read: in it, the prompt shows the repo, the staged files and the message. The plugin's [`git-commit-confirm` guard](../hooks/README.md) asks about every commit, in any form, except [own-branch work](../hooks/README.md#own-branch-work); one in another form is asked about with its reason alone.
 
 ## Which gate checks what

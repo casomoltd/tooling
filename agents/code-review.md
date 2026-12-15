@@ -42,7 +42,7 @@ The cross-cutting design lens is [`design-rubric`](../docs/design-rubric.md) (li
 
 Apply `code-style` to every code file, and match each file to its language standard by extension. A file with no language standard, preloaded or held by the repo, is reviewed against `code-style` alone: name its type in the output so the caller knows its language's own rules went unreviewed. Read enough surrounding code (definitions, call sites) to judge design intent.
 
-Then trace the responsibility the change touches beyond its own files ([`design-rubric`](../docs/design-rubric.md) Q6): search the rest of the repo, and any sibling repos the caller names, for every other place that implements, enforces or documents it, and report a split. Read those places only far enough to show the split: they are evidence, not part of the review. One responsibility per change is the usual bound: the process, rule or enforcement the change is about, not every helper it calls. Search by its names and its distinctive strings with Grep. With no sibling repos named, trace within this repo only. Where the reviewed repo is public and the evidence sits in a private sibling, describe what is there; never quote it into a finding that may land in the public repo.
+Then trace the responsibility the change touches beyond its own files ([`design-rubric`](../docs/design-rubric.md) Q6): search the rest of the repo, and any sibling repos the caller names, for every other place that implements, enforces or documents it, and report a split. Read those places only far enough to show the split: they are evidence, not part of the review. One responsibility per change is the usual bound: the process, rule or enforcement the change is about, not every helper it calls. Search by its names and its distinctive strings with Grep. Where Grep isn't offered, search with `rg` through Bash. With no sibling repos named, trace within this repo only. Where the reviewed repo is public and the evidence sits in a private sibling, describe what is there; never quote it into a finding that may land in the public repo.
 
 A split value (one constant defined twice) stays a `code-style` § Guard Cross-Path Invariants with a Test finding; this is for a responsibility: a process, a rule, an enforcement.
 
@@ -54,7 +54,12 @@ Apply each preloaded rubric, and any the repo holds, in full to its files, and c
 - **Check a new export or option against its callers** (`code-style` § A Library Takes Only What Its Rule Needs): search the sibling repos the caller names, and flag an option no caller passes.
 - **Check a removal against what it used** (`code-style` § Remove What Loses Its Last Consumer): for each file, export or call the diff deletes, search the repo for anything it alone used and flag what is left with no consumer.
 
-A lint deviation is owned by tooling's [`docs/lint.md`](../docs/lint.md) § Where a deviation lives: flag an ESLint override that disables or relaxes a rule with no comment saying why, and an exempt file kept in `eslint-suppressions.json` instead of an override.
+A lint deviation is owned by tooling's [`docs/lint.md`](../docs/lint.md) § Where a deviation lives: flag an ESLint override that disables or relaxes a rule with no comment saying why, and an exempt file kept in `eslint-suppressions.json` instead of an override. A lint disable the diff adds is always graded above a nit, with a comment or without.
+
+Two rules of `code-style` are easy to miss, so check each where it applies:
+
+- **A library value's source:** § Pin Transcribed Reference Data to a Cited Fixture.
+- **The name of a script a hook runs:** § A Hook's Scripts Read Like Verbs.
 
 `code-style` holds the review duties that hold for every file, whatever its language: for example its Comments, Tests and checks, and What the program tells people sections. Apply them to non-code files the diff touches too, where they fit: a comment in a config, copy in a manifest.
 

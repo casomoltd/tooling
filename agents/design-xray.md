@@ -39,6 +39,8 @@ You are **read-only except for the single report artifact you persist** (see *Pe
 
 ## Scope
 
+Where Grep isn't offered, search with `rg` through Bash.
+
 Read enough of each file — class/type defs, signatures, call sites — to judge intent, not just count lines. Read each module's **header doc-comment** and any **source-citation blocks** too: judge whether the file's own documentation still describes what it now does, not only whether the code is well-shaped. Ignore generated/vendored trees (`node_modules/`, `dist/`, `vendor/`, `typings/`) and tests unless asked.
 
 ## Measure first, then read
@@ -47,7 +49,7 @@ Run each of these that the repo has, read-only, before reading any file whole: r
 
 - **TypeScript:** `npx --no-install eslint . -f json` (the [house rules](../docs/lint.md#the-house-rules) cap complexity, size, nesting and parameters; a repo's `eslint-suppressions.json` lists the modules that already break one), `npx --no-install knip --reporter json` (unused files, exports and dependencies) and `npx --no-install jscpd <src>` (duplication).
 - **Python:** `ruff check --output-format json`, including its complexity rule where the repo configures it.
-- **Import graph:** run dependency-cruiser as [`draft-design-spec`](../skills/draft-design-spec/SKILL.md) does, for cycles, fan-in and fan-out. It is the one tool fetched from the npx cache rather than the repo.
+- **Import graph:** run dependency-cruiser as [`draft-design-spec`](../skills/draft-design-spec/SKILL.md) does, for cycles, fan-in and fan-out. It runs with `npx --no-install` like the rest, from the repo that has it installed, which need not be the one under review: the repo's instructions or the caller name it. Where no repo has it, say in the `Measured:` note that the import graph wasn't drawn, and read the imports with a search instead.
 
 Use the output as evidence, not as findings: lint and dead code are owned by those tools, and you do not re-report them. Then read **whole** only the modules the measurements flag (suppressed, over a limit, in a cycle, high fan-in) and any the caller named; for the rest the numbers are enough, and the weight table marks them *measured only*.
 

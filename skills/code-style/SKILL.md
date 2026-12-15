@@ -106,6 +106,17 @@ Good: RETIREMENT_AGE = 60, defined once;  if age >= RETIREMENT_AGE
 Bad:  if age >= 60    (the reader must look up what 60 is)
 ```
 
+### A Hook's Scripts Read Like Verbs
+
+A script a hook runs is named for what it does, as a verb or a verb and its object, so the hook reads as a list of actions and nobody opens a script to learn what the hook does.
+
+```text
+Good: pre-push:  check-types, run-slow-tests, refuse-untagged-release
+Bad:  pre-push:  types, slow, release-guard-2
+```
+
+**Source:** proposed here, with no external source.
+
 ### Find Files From the Program's Own Location
 
 A program finds the files it works with from where it is, never from a machine path. Take its own directory once, resolving any symlink it was called through, name it, and derive every root from it by the layout around it: `HERE` in a shell script, `Path(__file__).resolve().parent` in Python, `import.meta.dirname` in a Node module. Where a root sits outside the layout the program can see, read it from an environment variable, with the derived path as its default. Why a machine path fails is in [Naming a place outside the unit](../../docs/skill-agent-schema.md#naming-a-place-outside-the-unit), which applies the same rule to a skill's prose.
@@ -257,7 +268,7 @@ Weak:   rate_for("a5") == 42000          transcribed from the same place as the 
 Strong: for each row of scales.csv (source cited):  rate_for(row.key) == row.value
 ```
 
-**Cite the primary source at the data, not only in the fixture.** The constant or table in the code carries its source in a doc comment where the values live (the issuing body, the document and its URL), so a reader re-verifying a figure finds the origin at the number. A transcribed table of statutory figures with no source in the code is a finding even when a fixture exists.
+**Cite the primary source at the data, not only in the fixture.** The constant or table in the code carries its source in a doc comment where the values live (the issuing body, the document and its URL), so a reader re-verifying a figure finds the origin at the number. A transcribed table of statutory figures with no source in the code is a finding even when a fixture exists. A library value cites its primary publisher (the regulator, scheme or government page). A forum, blog or calculator is never a source.
 
 A **uniform offset across an entire table** (every value high by the same fraction) is the signature of a wrong transform: a mis-applied uplift, a rounding, a unit slip. Treat it as a data bug and re-check the factor against the source, not as noise.
 

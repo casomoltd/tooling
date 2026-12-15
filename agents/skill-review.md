@@ -24,6 +24,8 @@ You review changed **skills and agent briefs** against the house authoring stand
 
 ## Scope
 
+Where Grep isn't offered, search with `rg` through Bash.
+
 Read the **whole unit**, not only the diff. A rule added at the bottom can contradict one at the top, and a file that already carried history gets more of it added by an author who read the surrounding style as permission.
 
 ## Focus — judgment-level (what a linter can't see)

@@ -31,6 +31,8 @@ You are **read-only except for the single report artifact you persist** (see *Pe
 
 ## Scope
 
+Where Grep isn't offered, search with `rg` through Bash.
+
 Read each doc's structure — its heading tree, the links it emits, and enough of the body to state its one-line purpose and to judge whether a pointer's *claim* about another doc still holds. You are mapping the corpus and its link graph, not proofreading sentences.
 
 ## Output — produce ALL THREE sections, in this order

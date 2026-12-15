@@ -40,6 +40,8 @@ Read the raw file for structure (ids, anchors, `<h2>`/`<h3>`, table markup) and 
 sed -e 's/<[^>]*>/ /g' spec.html | tr -s ' ' | sed '/^ *$/d' > /tmp/spec.txt
 ```
 
+Where Grep isn't offered, search with `rg` through Bash.
+
 Prefer `LC_ALL=C grep` for pattern sweeps — these files carry `§`, `·` and `—`, and a UTF-8 locale makes wide context expressions fail on complexity limits.
 
 **Run the checkers first, before reading anything.** `node bin/spec-check.mjs <spec.html>` reports anchors, contents against headings, section and figure numbering, captions, width, and host-CSP breakage; report its findings rather than re-deriving them by hand. Then `npx html-validate

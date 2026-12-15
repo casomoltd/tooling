@@ -30,6 +30,8 @@ Reject the task, and say why, if the site has no `docs/legal-bindings.md`.
 
 ## Method
 
+Where Grep isn't offered, search with `rg` through Bash.
+
 1. **Find the binding.** Read the site's `docs/legal-bindings.md`.
 2. **Score every rule that applies** met, partly or not met, naming the page and section that decide it. A rule marked **inference** is scored, and also listed for a solicitor.
 3. **Check each claim against the system.** A sentence about what the site stores, sends or keeps is read against the code and the services the site uses. Where a claim needs a service's settings you cannot read, list it as a question for whoever holds them rather than guessing.

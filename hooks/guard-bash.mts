@@ -43,11 +43,24 @@ const FLAG = String.raw`\s+-\S+(?:\s+(?:"[^"]*"|'[^']*'|[^-\s]\S*))?`;
 const MAJOR = "(?:pre)?major";
 const PATCH_OR_MINOR = "(?:pre)?(?:patch|minor)";
 
+/** A redirect that holds an `&`, such as `2>&1` or `&>`, which doesn't end the
+ *  command as an `&` alone does. */
+const AMP_REDIRECT = String.raw`\d*[<>]&(?:\d+|-)?|&>>?`;
+
+/** One whole npm command: `npm` and its words, up to what ends the command. */
+const NPM_COMMAND = String.raw`(?<![\w.-])npm`
+  + String.raw`(?:${GAP}(?:(?:${AMP_REDIRECT})(?:${WORD})?|${WORD}))+`;
+
 /** npm's install verb, in each spelling npm accepts. */
 const NPM_INSTALL = `(?:${[
   "i", "in", "ins", "inst", "insta", "instal", "install",
   "isnt", "isnta", "isntal", "isntall", "add", "it", "install-test",
 ].join("|")})`;
+
+/** An npm flag that makes an install global. */
+const GLOBAL_FLAG = new RegExp(
+  String.raw`${shortFlag("g")}|--global\b|--location[\s=]global\b`,
+);
 
 // git history + remote safety.
 const gitRules = [
@@ -156,11 +169,11 @@ const packageRules = [
       "(`npm i` / `npm i -D`).",
     // Global by a flag before or after the verb (`-g`, bundled or quoted,
     // `--global`, `--location=global`) or by npm's own environment setting.
-    matches: (i) =>
-      new RegExp(String.raw`\bnpm\b[^\n]*\s${NPM_INSTALL}(?:\s|$)`).test(text(i))
-      && (new RegExp(String.raw`\bnpm\b[^\n]*(?:${shortFlag("g")}|--global\b`
-        + String.raw`|--location[\s=]global\b)`).test(text(i))
-        || /\bnpm_config_global=true\b/i.test(text(i))),
+    // The flag counts only in the install's own command: another command on
+    // the line, such as `git config --global`, has a `--global` of its own.
+    matches: (i) => npmInstalls(i).some((install) => GLOBAL_FLAG.test(install))
+      || (npmInstalls(i).length > 0
+        && /\bnpm_config_global=true\b/i.test(text(i))),
   },
 ] as const satisfies readonly Rule[];
 
@@ -210,6 +223,14 @@ function gitRuns(input: ToolInput, verb: string, after = ""): boolean {
   return new RegExp(
     String.raw`${GIT}(?:${GAP}${WORD})*?${GAP}${verb}(?![\w-])${after}`,
   ).test(text(input));
+}
+
+/** Each npm command in the text that installs, as its own text. */
+function npmInstalls(input: ToolInput): string[] {
+  const verb = new RegExp(String.raw`\s${NPM_INSTALL}(?:\s|$)`);
+  return [...text(input).matchAll(new RegExp(NPM_COMMAND, "g"))]
+    .map(([command]) => command)
+    .filter((command) => verb.test(command));
 }
 
 /** Whether a command's text runs `npm version` or `uv version` naming one of
