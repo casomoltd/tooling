@@ -13,3 +13,17 @@ export interface FormCommit {
 /** A command in the commit form, read to its repo and message file, or
  *  undefined for any other command. */
 export declare function matchCommitForm(command: string): FormCommit | undefined;
+
+/** A push in the own-branch shape: the repo it runs in, the branch, and
+ *  whether it carries the lease. */
+export interface FormPush {
+  repo: string;
+  branch: string;
+  leased: boolean;
+}
+
+/** The repo a commit in the own-branch commit shape runs in, or undefined. */
+export declare function matchOwnCommit(command: string): string | undefined;
+
+/** A command in the own-branch push shape, or undefined. */
+export declare function matchOwnPush(command: string): FormPush | undefined;

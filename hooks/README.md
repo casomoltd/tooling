@@ -11,6 +11,8 @@ Generic **PreToolUse hooks** that enforce git/npm/type-safety discipline the sam
 | `guard-edit.mts` | Edit/Write rule registry (don't weaken type-checking) |
 | `lib/run.mts` | The engine — `evaluate()` (registry → verdict) + `runGuard()` (stdin → decision, the rule's reason plus its `detail`); **asks** when the input can't be read, allows what matches nothing |
 | `lib/rule.mts` | The rule model — `Rule`, `ToolInput`, `VERDICTS` |
+| `lib/own-branch.mts` | Which commits and pushes are a session's [own-branch work](#own-branch-work), so pass unasked |
+| `own-branch.test.mts` | Its cases, against real repos and a remote |
 | `lib/command-shapes.mjs` | The commit form, matched whole so the commit prompt can read its repo and message file, and the plain-path class that keeps them exact |
 | `lib/shapes.d.mts` | Their declaration |
 | `lib/commit-detail.mts` | What a commit is about to record — repo, staged files, message — for its confirmation prompt |
@@ -25,8 +27,8 @@ Generic **PreToolUse hooks** that enforce git/npm/type-safety discipline the sam
 
 | Rule | Verdict | |
 |---|---|---|
-| `git commit` | **ask** | deliberate, not automatic; a commit in [the commit form](../docs/commit.md#the-command) also shows what it will record |
-| `git push` | **ask** | never automatic — confirm; names the release push, `--atomic --follow-tags` |
+| `git commit` | **ask** | deliberate, not automatic; a commit in [the commit form](../docs/commit.md#the-command) also shows what it will record. [Own-branch work](#own-branch-work) passes where a setting allows it |
+| `git push` | **ask** | confirmed, never automatic, unless it is [own-branch work](#own-branch-work) where a setting allows it; names the release push, `--atomic --follow-tags` |
 | `npm version patch\|minor` / `uv version --bump patch\|minor` | **ask** | the release tail, not a mid-work step |
 | force-push / `reset --hard` / `rebase -i` / `tag -d` / `filter-branch` | **deny** | rewrites/loses history |
 | `--no-verify` on any git command, or a commit's `-n` | **deny** | skips the repo's checks and message gate; the person runs it themselves if it's really needed |
@@ -45,6 +47,27 @@ The bulk of these are **command/shell intent** — git/npm safety that no linter
 A Claude rule earns its place only when nothing authoritative already catches it, and a rule is removed from here only once its real home enforces it (no coverage gap). The two content rules that remain — `tsconfig` strict-weakening (tsc *passes* once weakened) and bare `# type: ignore` (until a consumer's ruff config adds `PGH003`) — stay only because nothing else guards them yet.
 
 (Drafted commit *messages* are deliberately not guarded here either: [the commit form](../docs/commit.md#the-command) drafts the message to a file, runs the repo's own `commit-msg` git hook over it, and only then commits with `git commit -F` — same file, same gate, just before the commit instead of during it. The whole process, step by step, is [Commits](../docs/commit.md).)
+
+## Own-branch work
+
+A session's commits and pushes on its own task branch can pass without a prompt. That is safe for a set of repos when everything that releases one runs from a protected branch, the remote's default branch, a tag or a changed workflow, all of which still ask: a task branch then releases nothing, and a prompt on each of its commits and pushes only costs the person a turn. The check holds against a repo's own files and against a mistake, and trusts the account's own git and ssh config, which a session that set out to could change. Whether that holds is the person's call, so it's off until the `CASOMOLTD_OWN_BRANCH_ROOT` environment variable names a folder; a Claude Code `settings.json` sets it under `env`. A repo passes only when its checkout and its git data both lie inside that folder ([`lib/own-branch.mts`](lib/own-branch.mts)).
+
+Two commands pass, written exactly so, on a branch other than `main`, `master` or `dev` (a push also refuses the remote's default):
+
+```text
+cd <absolute repo path> && git commit [--amend | --allow-empty] -F <absolute message file>
+cd <absolute repo path> && git push [--force-with-lease --force-if-includes] -u origin <the branch checked out>
+```
+
+The command is read as written: a line continuation or a second line asks, since bash would read it apart from the guard. The branch is read as its full `refs/heads/` name, so a tag can't disguise a protected branch.
+
+Before the push passes, the guard asks git what it would do:
+
+- **Origin is plain:** git resolves its push address to its fetch address, it's set in config and in no older remote file, and nothing pushes submodules. Every setting that changes how git reaches a remote (address rewrites, password helpers and prompts, protocols, includes, proxies and certificates, a program in place of ssh) comes from the person's own or the system's config: one from the repo, a file it includes, a worktree or the command line asks.
+- **Origin gives its default branch,** which the push isn't, and that branch's tip is a local commit. The commits since it change nothing under `.github/workflows`, where a publish workflow trusted by its file name would run from the branch.
+- **A dry run of the push, with its own lease, sends exactly one ref,** the branch to itself, so no setting adds a tag, a mirror or another refspec.
+
+The guard's own calls to the remote may use only `https`, `ssh` or a local path. Any git command that fails or takes too long leaves the prompt in place, and `--force` is still refused.
 
 ## Failure handling
 

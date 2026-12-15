@@ -15,6 +15,11 @@ import {commitDetail} from "./lib/commit-detail.mts";
 import {isEntryPoint, runGuard} from "./lib/run.mts";
 import {VERDICTS, type Rule, type ToolInput} from "./lib/rule.mts";
 import {matchCommitForm} from "./lib/command-shapes.mjs";
+import {
+  isOwnBranchCommit,
+  isOwnBranchPush,
+  OWN_BRANCH_ROOT,
+} from "./lib/own-branch.mts";
 
 /** `git` as a word of its own: not the end of `.git` or `my-git`. */
 const GIT = String.raw`(?<![\w.-])git`;
@@ -54,8 +59,9 @@ const gitRules = [
       "confirm this commit is intended before it lands.",
     // A commit in the commit form (tooling's docs/commit.md) names its repo and
     // message file, so the prompt can show what it will record; any other
-    // commit is asked about with the reason alone.
-    matches: (i) => gitRuns(i, "commit"),
+    // commit is asked about with the reason alone. A session's own branch
+    // passes where a setting allows it (lib/own-branch.mts).
+    matches: (i) => gitRuns(i, "commit") && !isOwnBranchCommit(raw(i), ownRoot()),
     detail: (i) => {
       const commit = matchCommitForm(text(i));
       return commit && commitDetail(commit);
@@ -68,7 +74,9 @@ const gitRules = [
       "git push is never automatic — confirm it's intended. " +
       "A release pushes `git push --atomic --follow-tags origin <branch>`, so "
       + "its tags ship with it, or nothing does.",
-    matches: (i) => gitRuns(i, "push"),
+    // A session's own branch passes where a setting allows it
+    // (lib/own-branch.mts).
+    matches: (i) => gitRuns(i, "push") && !isOwnBranchPush(raw(i), ownRoot()),
   },
   {
     id: "git-force-push",
@@ -164,6 +172,19 @@ export const RULES = [...gitRules, ...packageRules] as const;
 
 /** The id of a Bash rule, for a test case to name. */
 export type BashRuleId = (typeof RULES)[number]["id"];
+
+/** The command as written. Own-branch work is read from this, never from
+ *  `text`: a continuation joined into a space would let the guard and bash
+ *  read the command apart. */
+function raw(input: ToolInput): string {
+  return String(input.command ?? "");
+}
+
+/** The folder whose repos' own branches pass unasked, from the person's
+ *  settings, read at each call so a test can set it. */
+function ownRoot(): string | undefined {
+  return process.env[OWN_BRANCH_ROOT];
+}
 
 /** The command's text, a line continuation read as the space it stands for. */
 function text(input: ToolInput): string {
