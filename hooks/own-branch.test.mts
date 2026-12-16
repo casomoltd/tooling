@@ -326,9 +326,18 @@ describe("the guard's rules", () => {
       delete process.env[OWN_BRANCH_ROOT];
     }
   };
-  it("let a passing commit and push through with the setting on", () => withRoot(() => {
-    assert.equal(evaluate(RULES, {command: commit(repo)}), null);
-    assert.equal(evaluate(RULES, {command: push(repo)}), null);
+  it("allow a passing commit and push outright with the setting on", () =>
+    withRoot(() => {
+    for (const command of [commit(repo), push(repo)]) {
+      const rule = evaluate(RULES, {command});
+      assert.equal(rule?.id, "own-branch");
+      assert.equal(rule?.verdict, "allow");
+    }
+  }));
+  it("still refuse --no-verify on the task branch", () => withRoot(() => {
+    const command = commit(repo).replace("commit", "commit --no-verify");
+    const skipped = evaluate(RULES, {command});
+    assert.equal(skipped?.verdict, "deny");
   }));
   it("ask about both with it off", () => {
     assert.equal(evaluate(RULES, {command: commit(repo)})?.id, "git-commit-confirm");

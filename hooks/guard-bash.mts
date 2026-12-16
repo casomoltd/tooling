@@ -2,8 +2,9 @@
 // PreToolUse guard for Bash commands: generic git, npm and uv discipline that no
 // linter or CI step catches because it happens at the command line, not in a
 // file. Verdicts:
-//   ask  -> force a user confirmation dialog (push is never automatic)
-//   deny -> hard block (destructive/irreversible or needs human authorisation)
+//   allow -> let a session's own-branch commit or push through unasked
+//   ask   -> force a user confirmation dialog (push is never automatic)
+//   deny  -> hard block (destructive/irreversible or needs human authorisation)
 // Everything else falls through untouched. Contains no repo-specific names —
 // this ships in the public tooling plugin.
 //
@@ -65,6 +66,18 @@ const GLOBAL_FLAG = new RegExp(
 // git history + remote safety.
 const gitRules = [
   {
+    id: "own-branch",
+    verdict: VERDICTS.Allow,
+    reason:
+      "A commit or push on this session's own task branch, which the "
+      + `${OWN_BRANCH_ROOT} setting lets through (hooks/README.md, Own-branch work).`,
+    // Said outright: a guard that says nothing leaves the call to the
+    // harness's own permission list, which may ask. The two shapes leave out
+    // --no-verify and a forced push; any other ask or deny that matches
+    // outranks the allow.
+    matches: (i) => isOwnBranch(i),
+  },
+  {
     id: "git-commit-confirm",
     verdict: VERDICTS.Ask,
     reason:
@@ -72,9 +85,10 @@ const gitRules = [
       "confirm this commit is intended before it lands.",
     // A commit in the commit form (tooling's docs/commit.md) names its repo and
     // message file, so the prompt can show what it will record; any other
-    // commit is asked about with the reason alone. A session's own branch
-    // passes where a setting allows it (lib/own-branch.mts).
-    matches: (i) => gitRuns(i, "commit") && !isOwnBranchCommit(raw(i), ownRoot()),
+    // commit is asked about with the reason alone. It stands aside for a
+    // session's own branch, which the own-branch rule allows, so its ask
+    // doesn't outrank that allow.
+    matches: (i) => gitRuns(i, "commit") && !isOwnBranch(i),
     detail: (i) => {
       const commit = matchCommitForm(text(i));
       return commit && commitDetail(commit);
@@ -87,9 +101,9 @@ const gitRules = [
       "git push is never automatic — confirm it's intended. " +
       "A release pushes `git push --atomic --follow-tags origin <branch>`, so "
       + "its tags ship with it, or nothing does.",
-    // A session's own branch passes where a setting allows it
-    // (lib/own-branch.mts).
-    matches: (i) => gitRuns(i, "push") && !isOwnBranchPush(raw(i), ownRoot()),
+    // It stands aside for a session's own branch, which the own-branch rule
+    // allows, so its ask doesn't outrank that allow.
+    matches: (i) => gitRuns(i, "push") && !isOwnBranch(i),
   },
   {
     id: "git-force-push",
@@ -198,6 +212,21 @@ function raw(input: ToolInput): string {
  *  settings, read at each call so a test can set it. */
 function ownRoot(): string | undefined {
   return process.env[OWN_BRANCH_ROOT];
+}
+
+/** Each command's answer, worked out once: three rules ask it, and a push's
+ *  answer reaches the remote. Keyed by the input the rules share. */
+const ownBranchAnswers = new WeakMap<ToolInput, boolean>();
+
+/** Whether the command is a session's own-branch commit or push. */
+function isOwnBranch(input: ToolInput): boolean {
+  const known = ownBranchAnswers.get(input);
+  if (known !== undefined) return known;
+  const command = raw(input);
+  const root = ownRoot();
+  const answer = isOwnBranchCommit(command, root) || isOwnBranchPush(command, root);
+  ownBranchAnswers.set(input, answer);
+  return answer;
 }
 
 /** The command's text, a line continuation read as the space it stands for. */

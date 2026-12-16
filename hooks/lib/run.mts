@@ -4,7 +4,8 @@
 // writing) and emits Claude Code's PreToolUse decision shape.
 //
 // Failure philosophy — a hook is advisory for commands it understands:
-//   * matched a rule           -> emit its verdict (deny / ask).
+//   * matched a rule           -> emit its verdict (deny / ask / allow); any
+//     ask or deny outranks an allow.
 //   * matched nothing          -> allow silently (the 99% path; don't nag).
 //   * can't read the input at all (unparseable / no tool_input) -> ASK, so the
 //     human decides rather than the guard proceeding blind. Not hard-`deny`:
@@ -20,6 +21,7 @@ export {isEntryPoint} from "../../bin/utils.mjs";
 
 /** Each verdict's severity: a higher one outranks a lower. */
 const SEVERITY: Readonly<Record<Verdict, number>> = {
+  [VERDICTS.Allow]: 0,
   [VERDICTS.Ask]: 1,
   [VERDICTS.Deny]: 2,
 };
