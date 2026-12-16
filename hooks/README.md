@@ -52,7 +52,7 @@ A Claude rule earns its place only when nothing authoritative already catches it
 
 A session's commits and pushes on its own task branch can pass without a prompt. That is safe for a set of repos when everything that releases one runs from a protected branch, the remote's default branch, a tag or a changed workflow, all of which still ask: a task branch then releases nothing, and a prompt on each of its commits and pushes only costs the person a turn. The check holds against a repo's own files and against a mistake, and trusts the account's own git and ssh config, which a session that set out to could change. Whether that holds is the person's call, so it's off until the `CASOMOLTD_OWN_BRANCH_ROOT` environment variable names a folder; a Claude Code `settings.json` sets it under `env`. A repo passes only when its checkout and its git data both lie inside that folder ([`lib/own-branch.mts`](lib/own-branch.mts)).
 
-Two commands pass, written exactly so, on a branch other than `main`, `master` or `dev` (a push also refuses the remote's default):
+Two commands are allowed outright, written exactly so, on a branch other than `main`, `master` or `dev` (a push also refuses the remote's default). The guard answers `allow` for them rather than saying nothing, since silence leaves the call to Claude Code's own permission list, which may still ask. The two forms leave out `--no-verify` and a forced push, and any other rule that asks or refuses outranks that allow:
 
 ```text
 cd <absolute repo path> && git commit [--amend | --allow-empty] -F <absolute message file>
@@ -73,7 +73,7 @@ The guard's own calls to the remote may use only `https`, `ssh` or a local path.
 
 A hook is advisory for commands it understands:
 
-- **Matched a rule** → emit its verdict (`deny` / `ask`).
+- **Matched a rule** → emit its verdict (`deny` / `ask`, or `allow` for [own-branch work](#own-branch-work)); a `deny` or an `ask` outranks an `allow`.
 - **Matched nothing** (e.g. `git status`) → **allow silently**. The common path; a benign command shouldn't nag.
 - **Can't read the input at all** — unparseable JSON, or no `tool_input` → **`ask`** (confirm manually), plus a stderr line. When the guard genuinely can't make sense of its input, the human decides rather than the guard proceeding blind. It's `ask`, not hard `deny`, on purpose: these wrap *every* Bash/Edit call, so a guard that hard-denied on a hiccup would brick the workspace — including the commands to fix or disable it.
 

@@ -56,6 +56,21 @@ it("a rule with no detail to add leaves the reason alone", () => {
   assert.equal(reasonFor(rule, {}), "Confirm.");
 });
 
+it("an ask or a deny should outrank an allow that also matches", () => {
+  const allow: Rule = {
+    id: "allow", verdict: VERDICTS.Allow, reason: "Fine.", matches: () => true,
+  };
+  const ask: Rule = {
+    id: "ask", verdict: VERDICTS.Ask, reason: "Sure?", matches: () => true,
+  };
+  const deny: Rule = {
+    id: "deny", verdict: VERDICTS.Deny, reason: "No.", matches: () => true,
+  };
+  assert.equal(evaluate([allow, ask], {})?.id, "ask");
+  assert.equal(evaluate([allow, deny], {})?.id, "deny");
+  assert.equal(evaluate([allow], {})?.id, "allow");
+});
+
 it("a rule whose match throws is no match, and says so", () => {
   const rule: Rule = {
     id: "broken", verdict: VERDICTS.Deny, reason: "No.",

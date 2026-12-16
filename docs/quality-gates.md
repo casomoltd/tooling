@@ -4,7 +4,7 @@ Every consuming repo is gated twice. Git hooks run `check` locally, so code is d
 
 ## The hooks
 
-- **pre-commit**: `npm run check`, the repo's full health gate.
+- **pre-commit**: `npm run check`, the repo's full health gate, on `main`, `master`, `dev` or a detached HEAD. A commit to any other branch, a task's, skips it: the pre-push hook runs it before the branch leaves the machine, and [the check on a pull request](#the-check-on-a-pull-request) before it can merge.
 - **commit-msg**: commitlint (house rules and the AI-attribution ban), then [`check-listed-files`](lint.md#the-list).
 - **pre-push**: `npm run check`, then `check:routes`, `check:page-meta` and `check:links` where the repo defines them, then the version, tag and linear-history guards. The version and tag guards act on a push to `main`, which a repo [released by pull request](release.md#releasing-by-pull-request) never makes.
 

@@ -7,8 +7,10 @@
  * coerce defensively. */
 export type ToolInput = Record<string, unknown>;
 
-/** What a matched rule does, in rising severity: ask the person, or refuse. */
-export const VERDICTS = {Ask: "ask", Deny: "deny"} as const;
+/** What a matched rule does, in rising severity: let it through unasked, ask
+ *  the person, or refuse. An allow is said outright, since a guard that says
+ *  nothing leaves the call to the harness's own permission list. */
+export const VERDICTS = {Allow: "allow", Ask: "ask", Deny: "deny"} as const;
 
 export type Verdict = (typeof VERDICTS)[keyof typeof VERDICTS];
 
