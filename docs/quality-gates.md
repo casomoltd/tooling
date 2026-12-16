@@ -18,12 +18,21 @@ on:
     branches: [main]
     # edited covers a pull request whose base is changed to main.
     types: [opened, synchronize, reopened, edited]
+  # A package's version bump starts it here (release.md).
+  workflow_dispatch:
 permissions:
   contents: read
+# A new push or an edit cancels the run before it, and the new run checks
+# the whole PR: a skipped required check would count as passed.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   ci:
     uses: casomoltd/tooling/.github/workflows/check.yml@<commit> # v<version>
 ```
+
+A run started by `workflow_dispatch` has no pull request, so it skips the commit count and checks the branch's head. A package's [version bump](release.md#a-package-from-main) starts one, since GitHub starts no `pull_request` run for the pull request it opens.
 
 Pin it to a tagged commit with its version in a comment, as every other Action is: Dependabot's `github-actions` updates move the pin from tag to tag, and an unreleased change here never alters another repo's gate. This repo calls it by its local path, `./.github/workflows/check.yml`, so a pull request here runs the version it changes.
 
