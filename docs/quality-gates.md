@@ -1,6 +1,6 @@
 # Quality gates
 
-Every consuming repo is gated twice. Git hooks run `check` locally, so code is deployment-ready by the time it reaches the remote, and GitHub Actions runs it again on every pull request, where the branch's rules make it the gate a merge waits on ([The check on a pull request](#the-check-on-a-pull-request)). Wiring the hooks into a repo is the README's [Husky hooks](../README.md#husky-hooks) section.
+Every consuming repo is gated twice. Git hooks run `check` locally, so code is deployment-ready by the time it reaches the remote, and GitHub Actions runs it once more on each pull request, where the branch's rules make it the gate a merge waits on ([The check on a pull request](#the-check-on-a-pull-request)). Wiring the hooks into a repo is the README's [Husky hooks](../README.md#husky-hooks) section.
 
 ## The hooks
 
@@ -74,3 +74,5 @@ The same rule applies below the config, to a type relaxed to quiet the compiler:
 - The lint rules and their limits: [lint.md](lint.md).
 - Making a commit and its message shape: [Commits](commit.md).
 - Bumping, tagging and pushing: [Releases](release.md).
+
+A deliberate failure for the CI proof: [missing](./no-such-file.md).
