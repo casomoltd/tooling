@@ -1,20 +1,23 @@
+# The check main's ruleset requires, as "ci / check". It calls the
+# reusable check.yml by its local path, so a PR here runs the version it
+# changes; every other repo pins a released commit of it.
 name: CI
+
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+    # edited covers a PR whose base is changed to main.
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+# A new push or an edit cancels the run before it, and the new run checks
+# the whole PR: a skipped required check would count as passed.
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
-  verify-pack:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      # `check` type-checks the hooks and runs their tests, so the
-      # local devDeps (typescript, @types/node) must be installed.
-      - run: npm ci
-      - run: npm run check
+  ci:
+    uses: ./.github/workflows/check.yml

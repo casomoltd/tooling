@@ -1,0 +1,47 @@
+# Runs a repo's `npm run check` on a pull request, the gate its ruleset
+# requires. A caller names its job `ci`, so the status is "ci / check":
+# renaming this job breaks every caller's required check.
+#
+# A task's PR is one commit, so the gate also counts the PR's commits
+# against its base. `single-commit: false` turns that off for a PR that
+# carries many commits on purpose, such as a site's release from dev.
+name: Check
+
+on:
+  workflow_call:
+    inputs:
+      single-commit:
+        description: Fail a PR that holds more than one commit.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The PR's own head, not the merge GitHub makes, so the count
+          # below sees the branch as it'll land.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      # Before the install, so a branch of several commits fails at once.
+      - name: One commit
+        if: github.event_name == 'pull_request' && inputs.single-commit
+        env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          count=$(git rev-list --count "origin/$BASE..HEAD")
+          if [ "$count" != 1 ]; then
+            echo "::error::This PR holds $count commits ahead of $BASE." \
+              "A task lands as one: squash it and push again."
+            exit 1
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run check

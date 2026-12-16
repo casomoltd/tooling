@@ -97,10 +97,14 @@ function toMatchers(entries) {
   });
 }
 
-async function main() {
-  const config = await loadCasomoConfig(CASOMO_CONFIG_KEYS.privateRefs);
-  const visibility = repoVisibility(config.visibility);
+/** The most of a matching line a finding quotes. */
+const EXCERPT_CHARS = 120;
 
+/**
+ * Whether the repo is public and so to be scanned, saying why where not.
+ * @param {string | null} visibility
+ */
+function isPublic(visibility) {
   if (visibility === null) {
     // Not fatal, but never silent. A repo whose visibility we cannot
     // establish has not been checked, and saying "skipped" is the
@@ -110,15 +114,49 @@ async function main() {
       + "visibility (is `gh` installed and authenticated?). Set "
       + "`privateRefs.visibility` in casomo.config.mjs to be explicit.",
     );
-    return;
+    return false;
   }
   if (visibility !== "public") {
     console.log(
       `check-private-refs: repo is ${visibility} — private references `
       + "are expected here, nothing to check",
     );
-    return;
+    return false;
   }
+  return true;
+}
+
+/** A tracked file's lines, or null for a binary or an unreadable file. */
+function readLines(file) {
+  if (SKIP_EXT.has(path.extname(file).toLowerCase())) return null;
+  try {
+    return fs.readFileSync(file, "utf-8").split("\n");
+  } catch {
+    return null;
+  }
+}
+
+/** Every line of every tracked file that a matcher finds. */
+function scan(files, matchers, allow) {
+  const findings = [];
+  for (const file of files) {
+    if (allow.some((a) => a.test(file))) continue;
+    const lines = readLines(file) ?? [];
+    lines.forEach((line, i) => {
+      for (const {pattern, why} of matchers) {
+        if (!pattern.test(line)) continue;
+        findings.push({
+          file, line: i + 1, why, text: line.trim().slice(0, EXCERPT_CHARS),
+        });
+      }
+    });
+  }
+  return findings;
+}
+
+async function main() {
+  const config = await loadCasomoConfig(CASOMO_CONFIG_KEYS.privateRefs);
+  if (!isPublic(repoVisibility(config.visibility))) return;
 
   const matchers = toMatchers([
     ...DEFAULT_FORBIDDEN,
@@ -126,27 +164,7 @@ async function main() {
   ]);
   const allow = (config.allow ?? []).map((a) =>
     a instanceof RegExp ? a : new RegExp(a));
-
-  const findings = [];
-  for (const file of trackedFiles()) {
-    if (SKIP_EXT.has(path.extname(file).toLowerCase())) continue;
-    if (allow.some((a) => a.test(file))) continue;
-    let lines;
-    try {
-      lines = fs.readFileSync(file, "utf-8").split("\n");
-    } catch {
-      continue;
-    }
-    lines.forEach((line, i) => {
-      for (const {pattern, why} of matchers) {
-        if (pattern.test(line)) {
-          findings.push({
-            file, line: i + 1, why, text: line.trim().slice(0, 120),
-          });
-        }
-      }
-    });
-  }
+  const findings = scan(trackedFiles(), matchers, allow);
 
   if (findings.length === 0) {
     console.log(
@@ -155,7 +173,11 @@ async function main() {
     );
     return;
   }
+  report(findings);
+}
 
+/** List the findings and fail. */
+function report(findings) {
   console.error(
     `\ncheck-private-refs: ${findings.length} private reference(s) in a `
     + "PUBLIC repo:\n",

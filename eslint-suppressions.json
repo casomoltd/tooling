@@ -10,17 +10,6 @@
       "count": 1
     }
   },
-  "bin/check-private-refs.mjs": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "bin/screenshot.mjs": {
     "@typescript-eslint/no-magic-numbers": {
       "count": 1

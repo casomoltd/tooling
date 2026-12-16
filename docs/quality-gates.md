@@ -1,12 +1,31 @@
 # Quality gates
 
-Every consuming repo is gated locally by git hooks, so code is deployment-ready by the time it reaches the remote. GitHub Actions re-runs `check` on push and publishes on a version tag: the local hooks are the gate, CI is the backstop. Wiring the hooks into a repo is the README's [Husky hooks](../README.md#husky-hooks) section.
+Every consuming repo is gated twice. Git hooks run `check` locally, so code is deployment-ready by the time it reaches the remote, and GitHub Actions runs it again on every pull request, where the branch's rules make it the gate a merge waits on ([The check on a pull request](#the-check-on-a-pull-request)). Wiring the hooks into a repo is the README's [Husky hooks](../README.md#husky-hooks) section.
 
 ## The hooks
 
 - **pre-commit**: `npm run check`, the repo's full health gate.
 - **commit-msg**: commitlint (house rules and the AI-attribution ban), then [`check-listed-files`](lint.md#the-list).
 - **pre-push**: `npm run check`, then `check:routes`, `check:page-meta` and `check:links` where the repo defines them, then the version, tag and linear-history guards. The version and tag guards act on a push to `main`, which a repo [released by pull request](release.md#releasing-by-pull-request) never makes.
+
+## The check on a pull request
+
+[`check.yml`](../.github/workflows/check.yml) is a reusable workflow: it runs `npm ci` and `npm run check` on a pull request's head, then fails a pull request that holds more than one commit ahead of its base, since a change lands as one. A repo calls it from a job named `ci`, so the status its ruleset requires is `ci / check`; renaming the job breaks that rule. A pull request that releases many commits on purpose, such as `dev` into `main`, calls it with `single-commit: false`.
+
+```yaml
+on:
+  pull_request:
+    branches: [main]
+    # edited covers a pull request whose base is changed to main.
+    types: [opened, synchronize, reopened, edited]
+permissions:
+  contents: read
+jobs:
+  ci:
+    uses: casomoltd/tooling/.github/workflows/check.yml@<commit> # v<version>
+```
+
+Pin it to a tagged commit with its version in a comment, as every other Action is: Dependabot's `github-actions` updates move the pin from tag to tag, and an unreleased change here never alters another repo's gate. This repo calls it by its local path, `./.github/workflows/check.yml`, so a pull request here runs the version it changes.
 
 ## `check` owns the build
 

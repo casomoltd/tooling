@@ -154,7 +154,7 @@ Append `&& npm run lint:md` to your `check` script. The config resolves the plug
 
 ## Quality gates
 
-The hooks are the gate and CI the backstop. What each hook runs, why `check` owns the build, the gates every repo's `check` must contain, and the rule that a failing check is fixed rather than weakened are in [docs/quality-gates.md](docs/quality-gates.md).
+The hooks check locally, and CI runs the same check on every pull request, where it's the gate a merge waits on. What each hook runs, how a repo calls the CI check, why `check` owns the build, the gates every repo's `check` must contain, and the rule that a failing check is fixed rather than weakened are in [docs/quality-gates.md](docs/quality-gates.md).
 
 **Contributing to a repo on these gates:** the policy is the same in every repo that installs this package, so a repo states only what differs. Making a commit is [docs/commit.md](docs/commit.md); bumping, tagging and pushing a version is [docs/release.md](docs/release.md).
 
