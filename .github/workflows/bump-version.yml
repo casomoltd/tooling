@@ -1,0 +1,26 @@
+# Starts a release: opens the version bump as one PR into main. Merging it
+# releases the new version (docs/release.md). It calls bump-main.yml by its
+# local path, since bump.yml is the reusable workflow the sites call.
+name: Bump version
+
+on:
+  workflow_dispatch:
+    inputs:
+      level:
+        description: Which part of the version to bump
+        type: choice
+        options: [patch, minor]
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  bump:
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    uses: ./.github/workflows/bump-main.yml
+    with:
+      level: ${{ inputs.level }}

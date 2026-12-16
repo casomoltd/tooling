@@ -1,0 +1,67 @@
+# Opens the version bump as one PR into main, for a repo that takes its PRs
+# straight into main and has no dev branch. A maintainer starts it from the
+# calling repo, approves the PR and merges it; the merge's push to main runs
+# the repo's publish.yml, which releases the new version.
+#
+# The calling repo grants the permissions and has the settings
+# docs/release.md lists, and its check is a file named ci.yml that takes
+# workflow_dispatch.
+name: Bump version into main
+
+on:
+  workflow_call:
+    inputs:
+      level:
+        description: Which part of the version to bump, patch or minor
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # pushes the bump branch
+      pull-requests: write # opens the PR
+      actions: write # starts ci.yml on the bump branch
+    env:
+      GH_TOKEN: ${{ github.token }}
+      LEVEL: ${{ inputs.level }}
+    steps:
+      - name: Check the level
+        run: |
+          case "$LEVEL" in
+            patch|minor) ;;
+            *) echo "::error::The level is patch or minor, not '$LEVEL'."; exit 1 ;;
+          esac
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Commit the bump on its own branch
+        run: |
+          npm version --no-git-tag-version "$LEVEL"
+          VERSION="v$(jq -er .version package.json)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "bump-$VERSION"
+          git commit -am "chore: bump to $VERSION"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Push the bump
+        run: git push origin "bump-$VERSION"
+      # GitHub starts no workflow from a PR this run's token opens, so main's
+      # required ci / check would never report. A workflow_dispatch is the one
+      # event that token may start, and its run reports on the same commit.
+      # Started before the PR exists, so a repo that can't run it gets no PR
+      # left waiting on a check that never comes.
+      - name: Run the check on the bump
+        run: gh workflow run ci.yml --ref "bump-$VERSION"
+      - name: Open the bump PR
+        run: |
+          gh pr create --base main --head "bump-$VERSION" \
+            --title "chore: bump to $VERSION" \
+            --body "Merging this releases $VERSION: publish.yml stages it on npm and tags it."
