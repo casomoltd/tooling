@@ -19,8 +19,8 @@ import {matchOwnCommit, matchOwnPush} from "./command-shapes.mjs";
 export const OWN_BRANCH_ROOT = "CASOMOLTD_OWN_BRANCH_ROOT";
 
 /** The branches a change reaches only through a pull request. bin/pre-commit.sh
- *  runs the full check on each, held to this list by its test. */
-export const PROTECTED: ReadonlySet<string> = new Set(["main", "master", "dev"]);
+ *  runs the full check on the same three. */
+const PROTECTED = new Set(["main", "master", "dev"]);
 
 /** The folder holding a repo's workflows: a push that changes one can run
  *  it, and a publish workflow is trusted by its file name. */

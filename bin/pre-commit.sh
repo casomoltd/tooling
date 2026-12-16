@@ -6,8 +6,8 @@
 #
 # The branch is read by its full ref, since git shortens main to heads/main
 # when a tag shares its name.
-# The protected branches are hooks/lib/own-branch.mts's PROTECTED, which
-# bin/pre-commit.test.mjs holds this list to.
+# The protected branches are hooks/lib/own-branch.mts's PROTECTED; a change
+# to one list changes the other.
 ref=$(git symbolic-ref --quiet HEAD)
 case "$ref" in
   "" | refs/heads/main | refs/heads/master | refs/heads/dev)
