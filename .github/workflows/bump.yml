@@ -1,9 +1,16 @@
-# Opens a release's two PRs for a repo that integrates on dev and releases from
-# main: the version bump into dev, and dev into main. A maintainer starts it
-# from the calling repo, merges the bump, then merges the release.
+# Opens a version bump as one PR into the branch it's run on, dev or main. It
+# merges nothing and opens nothing else. Run it here, or call it from another
+# repo's own Bump version workflow (docs/release.md).
 name: Bump version
 
 on:
+  workflow_dispatch:
+    inputs:
+      level:
+        description: Which part of the version to bump
+        type: choice
+        options: [patch, minor]
+        required: true
   workflow_call:
     inputs:
       level:
@@ -19,20 +26,24 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write # pushes the bump branch
-      pull-requests: write # opens the PRs
+      pull-requests: write # opens the PR
+      actions: write # starts ci.yml on the bump branch
     env:
       GH_TOKEN: ${{ github.token }}
       LEVEL: ${{ inputs.level }}
+      BASE: ${{ github.ref_name }} # the branch picked in "Run workflow"
     steps:
-      - name: Check the level
+      - name: Check the branch and the level
         run: |
+          case "$GITHUB_REF" in
+            refs/heads/dev|refs/heads/main) ;;
+            *) echo "::error::Run this on dev or main, not '$BASE'."; exit 1 ;;
+          esac
           case "$LEVEL" in
             patch|minor) ;;
             *) echo "::error::The level is patch or minor, not '$LEVEL'."; exit 1 ;;
           esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: dev
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
@@ -44,26 +55,18 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "bump-$VERSION"
           git commit -am "chore: bump to $VERSION"
+          git push origin "bump-$VERSION"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-      # Opened before the bump is pushed: GitHub refuses it when dev holds
-      # nothing main lacks, and then there is nothing to bump for.
-      - name: Open the release PR
-        run: |
-          TITLE="Release $VERSION"
-          BODY="Merge the $VERSION bump into dev first. This PR then holds it, and merging this one releases it."
-          # A fork's branch can be called dev too.
-          OPEN="$(gh pr list --base main --head dev --state open --json number,isCrossRepository \
-            --jq 'map(select(.isCrossRepository | not)) | .[0].number // empty')"
-          if [ -n "$OPEN" ]; then
-            # Left by an earlier bump, so it names that version.
-            gh api --method PATCH "repos/$GITHUB_REPOSITORY/pulls/$OPEN" \
-              -f title="$TITLE" -f body="$BODY" --silent
-          else
-            gh pr create --base main --head dev --title "$TITLE" --body "$BODY"
-          fi
+      # GitHub holds the checks of a PR this run's token opens until a
+      # maintainer approves them. A run that token starts by workflow_dispatch
+      # isn't held, and it reports on the same commit. Started before the PR
+      # exists, so a failure here leaves no PR waiting on a check. It does leave
+      # the bump's branch: delete that before running this again.
+      - name: Run the repo's check on the bump
+        if: hashFiles('.github/workflows/ci.yml') != ''
+        run: gh workflow run ci.yml --ref "bump-$VERSION"
       - name: Open the bump PR
         run: |
-          git push origin "bump-$VERSION"
-          gh pr create --base dev --head "bump-$VERSION" \
+          gh pr create --base "$BASE" --head "bump-$VERSION" \
             --title "chore: bump to $VERSION" \
-            --body "The version bump for the next release. Merge it before the dev into main PR."
+            --body "Bumps the version on $BASE to $VERSION."
