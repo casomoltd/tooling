@@ -8,8 +8,8 @@ on:
     branches: [main]
     # edited covers a PR whose base is changed to main.
     types: [opened, synchronize, reopened, edited]
-  # The version bump's PR is opened by a workflow, which starts no
-  # pull_request run, so bump-main.yml starts this on its branch instead.
+  # GitHub holds the checks of a PR a workflow opened until a maintainer
+  # lets them run, so bump.yml starts this on its branch itself.
   workflow_dispatch:
 
 permissions:
