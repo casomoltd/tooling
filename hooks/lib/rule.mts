@@ -7,10 +7,8 @@
  * coerce defensively. */
 export type ToolInput = Record<string, unknown>;
 
-/** What a matched rule does, in rising severity: let it through unasked, ask
- *  the person, or refuse. An allow is said outright, since a guard that says
- *  nothing leaves the call to the harness's own permission list. */
-export const VERDICTS = {Allow: "allow", Ask: "ask", Deny: "deny"} as const;
+/** What a matched rule does, in rising severity: ask the person, or refuse. */
+export const VERDICTS = {Ask: "ask", Deny: "deny"} as const;
 
 export type Verdict = (typeof VERDICTS)[keyof typeof VERDICTS];
 
@@ -21,8 +19,4 @@ export interface Rule {
   verdict: Verdict;
   reason: string;
   matches: (input: ToolInput) => boolean;
-  /** What the prompt adds after the reason, read when the rule matches, or
-   *  undefined where it has nothing to add. It may read the disk; a throw
-   *  drops it and the reason stands alone. */
-  detail?: (input: ToolInput) => string | undefined;
 }

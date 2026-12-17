@@ -1,6 +1,7 @@
-# Runs a repo's `npm run check` on a pull request, the gate its ruleset
-# requires. A caller names its job `ci`, so the status is "ci / check":
-# renaming this job breaks every caller's required check.
+# Runs a repo's `npm run check` on a pull request, and lints its commit's
+# message: the gate its ruleset requires. A caller names its job `ci`, so the
+# status is "ci / check": renaming this job breaks every caller's required
+# check.
 #
 # A task's PR is one commit, so the gate also counts the PR's commits
 # against its base. `single-commit: false` turns that off for a PR that
@@ -44,4 +45,10 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      # The rules the commit-msg hook applies, for a commit that skipped it. A
+      # PR is one commit, so the last is the one that lands. Dependabot writes
+      # its own messages, which can't be made to fit.
+      - name: Commit message
+        if: github.event.pull_request.user.login != 'dependabot[bot]'
+        run: npx --no -- commitlint --last --verbose
       - run: npm run check
