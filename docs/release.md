@@ -9,7 +9,7 @@ How a repo on this package's gates releases a version: how the version is bumped
 
 ## Releasing by pull request
 
-Nobody pushes `main` in a repo released by pull request: its ruleset asks for a pull request, a maintainer's approval and a passing check, so a release is a merge like any other change. There are two shapes. A package takes its pull requests straight into `main` and releases from there. An app integrates on `dev` and releases by merging `dev` into `main`, so each change is previewed on `dev` first.
+Nobody pushes `main` in a repo released by pull request: its ruleset asks for a pull request, the approval of a code owner, whom `.github/CODEOWNERS` names, and a passing check, so a release is a merge like any other change. There are two shapes. A package takes its pull requests straight into `main` and releases from there. An app integrates on `dev` and releases by merging `dev` into `main`, so each change is previewed on `dev` first.
 
 ### The version bump
 
@@ -41,7 +41,7 @@ jobs:
       level: ${{ inputs.level }}
 ```
 
-GitHub holds the checks of a pull request a workflow opened until a maintainer approves them to run ([GitHub's rule](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs)). So where the repo has a `ci.yml`, the workflow starts it on the bump's branch, and `ci / check` reports on the pull request. That file has to take `workflow_dispatch` ([The check on a pull request](quality-gates.md#the-check-on-a-pull-request)). The repo's settings must allow Actions to create pull requests.
+GitHub holds the checks of a pull request a workflow opened until a maintainer approves them to run ([GitHub's rule](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs)). So where the repo has a `ci.yml`, the workflow starts it on the bump's branch, and `ci / check` reports on the pull request. That file has to take `workflow_dispatch` ([The check on a pull request](quality-gates.md#the-check-on-a-pull-request)). The repo's settings must allow Actions to create pull requests. The same setting lets a workflow approve one, which is why the ruleset asks for a code owner's approval: a workflow can't give that.
 
 ### A package, from `main`
 

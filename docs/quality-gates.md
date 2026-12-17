@@ -10,7 +10,7 @@ Every consuming repo is gated twice. Git hooks run `check` locally, so code is d
 
 ## The check on a pull request
 
-[`check.yml`](../.github/workflows/check.yml) is a reusable workflow: it runs `npm ci` and `npm run check` on a pull request's head, then fails a pull request that holds more than one commit ahead of its base, since a change lands as one. A repo calls it from a job named `ci`, so the status its ruleset requires is `ci / check`; renaming the job breaks that rule. A pull request that releases many commits on purpose, such as `dev` into `main`, calls it with `single-commit: false`.
+[`check.yml`](../.github/workflows/check.yml) is a reusable workflow: it fails a pull request that holds more than one commit ahead of its base, since a change lands as one, then lints that commit's message by the repo's own commitlint config and runs `npm run check` on the pull request's head. Dependabot's messages aren't linted, since it writes its own. A repo calls it from a job named `ci`, so the status its ruleset requires is `ci / check`; renaming the job breaks that rule. A pull request that releases many commits on purpose, such as `dev` into `main`, calls it with `single-commit: false`.
 
 ```yaml
 on:
@@ -32,7 +32,7 @@ jobs:
     uses: casomoltd/tooling/.github/workflows/check.yml@<commit> # v<version>
 ```
 
-A run started by `workflow_dispatch` has no pull request, so it skips the commit count and checks the branch's head. The version bump starts one ([why](release.md#the-version-bump)).
+A run started by `workflow_dispatch` has no pull request, so it skips the commit count, and lints and checks the branch's head. The version bump starts one ([why](release.md#the-version-bump)).
 
 Pin it to a tagged commit with its version in a comment, as every other Action is: Dependabot's `github-actions` updates move the pin from tag to tag, and an unreleased change here never alters another repo's gate. This repo calls it by its local path, `./.github/workflows/check.yml`, so a pull request here runs the version it changes.
 

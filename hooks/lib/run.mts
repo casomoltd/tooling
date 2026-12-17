@@ -4,8 +4,7 @@
 // writing) and emits Claude Code's PreToolUse decision shape.
 //
 // Failure philosophy — a hook is advisory for commands it understands:
-//   * matched a rule           -> emit its verdict (deny / ask / allow); any
-//     ask or deny outranks an allow.
+//   * matched a rule           -> emit its verdict (deny / ask).
 //   * matched nothing          -> allow silently (the 99% path; don't nag).
 //   * can't read the input at all (unparseable / no tool_input) -> ASK, so the
 //     human decides rather than the guard proceeding blind. Not hard-`deny`:
@@ -21,7 +20,6 @@ export {isEntryPoint} from "../../bin/utils.mjs";
 
 /** Each verdict's severity: a higher one outranks a lower. */
 const SEVERITY: Readonly<Record<Verdict, number>> = {
-  [VERDICTS.Allow]: 0,
   [VERDICTS.Ask]: 1,
   [VERDICTS.Deny]: 2,
 };
@@ -59,19 +57,6 @@ export function evaluate(rules: readonly Rule[], input: ToolInput): Rule | null 
   return best;
 }
 
-/** The matched rule's reason, with its detail after it where it has one. A
- *  detail that throws is left out, so the verdict never depends on it. */
-export function reasonFor(rule: Rule, input: ToolInput): string {
-  if (!rule.detail) return rule.reason;
-  try {
-    const detail = rule.detail(input);
-    return detail === undefined ? rule.reason : `${rule.reason}\n\n${detail}`;
-  } catch (err) {
-    log(`${rule.id}: its detail failed (${err instanceof Error ? err.message : err})`);
-    return rule.reason;
-  }
-}
-
 // Read the payload, evaluate the registry, emit the verdict. We only `ask` when
 // the input is genuinely unreadable (unparseable, or no tool_input) — we don't
 // hunt for missing fields; a present-but-odd payload that matches no rule is
@@ -90,6 +75,6 @@ export function runGuard(rules: readonly Rule[]): void {
 
   const matched = evaluate(rules, input);
   if (!matched) return; // matched nothing -> allow silently
-  const reason = reasonFor(matched, input);
-  process.stdout.write(JSON.stringify(preToolUseDecision(matched.verdict, reason)));
+  process.stdout.write(
+    JSON.stringify(preToolUseDecision(matched.verdict, matched.reason)));
 }

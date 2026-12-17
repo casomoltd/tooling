@@ -7,12 +7,12 @@
 // Run with `node hooks/test.mts`; wired into `npm run check`.
 import {strict as assert} from "node:assert";
 import {spawnSync} from "node:child_process";
-import {mkdtempSync, rmSync, symlinkSync, writeFileSync} from "node:fs";
+import {mkdtempSync, rmSync, symlinkSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
 import {dirname, join} from "node:path";
 import {after, describe, it} from "node:test";
-import {evaluate, reasonFor} from "./lib/run.mts";
+import {evaluate} from "./lib/run.mts";
 import {VERDICTS, type Rule} from "./lib/rule.mts";
 import {bashCases, editCases} from "./test-cases.mts";
 import {RULES as BASH_RULES} from "./guard-bash.mts";
@@ -40,35 +40,14 @@ describe("the Edit and Write rules", () => {
   }
 });
 
-it("a rule's detail that throws leaves the reason alone", () => {
-  const rule: Rule = {
-    id: "r", verdict: VERDICTS.Ask, reason: "Confirm.", matches: () => true,
-    detail: () => { throw new Error("boom"); },
-  };
-  assert.equal(reasonFor(rule, {}), "Confirm.");
-});
-
-it("a rule with no detail to add leaves the reason alone", () => {
-  const rule: Rule = {
-    id: "r", verdict: VERDICTS.Ask, reason: "Confirm.", matches: () => true,
-    detail: () => undefined,
-  };
-  assert.equal(reasonFor(rule, {}), "Confirm.");
-});
-
-it("an ask or a deny should outrank an allow that also matches", () => {
-  const allow: Rule = {
-    id: "allow", verdict: VERDICTS.Allow, reason: "Fine.", matches: () => true,
-  };
+it("a deny should outrank an ask that also matches", () => {
   const ask: Rule = {
     id: "ask", verdict: VERDICTS.Ask, reason: "Sure?", matches: () => true,
   };
   const deny: Rule = {
     id: "deny", verdict: VERDICTS.Deny, reason: "No.", matches: () => true,
   };
-  assert.equal(evaluate([allow, ask], {})?.id, "ask");
-  assert.equal(evaluate([allow, deny], {})?.id, "deny");
-  assert.equal(evaluate([allow], {})?.id, "allow");
+  assert.equal(evaluate([ask, deny], {})?.id, "deny");
 });
 
 it("a rule whose match throws is no match, and says so", () => {
@@ -90,21 +69,12 @@ it("a rule whose match throws is no match, and says so", () => {
   assert.match(logged.join(""), /broken: its match failed \(bad regex\)/);
 });
 
-/** The environment without git's own variables. Run from a git hook (the
- *  pre-commit `npm run check`), git exports GIT_INDEX_FILE and the like, and a
- *  worktree's is an absolute path: a child git that inherits it reads and
- *  writes the repo being committed, not the temporary one a test made. */
-const GIT_FREE_ENV = Object.fromEntries(
-  Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")),
-);
-
 /** A guard run with a piped payload, its output as strings: by its path, or
  *  by any other, a symlink to it say. */
 const run = (script: string, payload: unknown, path = join(HERE, script)) => {
   const r = spawnSync("node", [path], {
     input: typeof payload === "string" ? payload : JSON.stringify(payload),
     encoding: "utf8",
-    env: GIT_FREE_ENV,
   });
   return {status: r.status, stdout: r.stdout ?? "", stderr: r.stderr ?? ""};
 };
@@ -120,14 +90,14 @@ describe("a guard, run end to end", () => {
     const link = join(dir, "guard-bash.mts");
     symlinkSync(join(HERE, "guard-bash.mts"), link);
     const r = run("guard-bash.mts", {
-      tool_name: "Bash", tool_input: {command: "git push --force"},
+      tool_name: "Bash", tool_input: {command: "npm version major"},
     }, link);
     assert.equal(decisionOf(r.stdout).permissionDecision, "deny");
   });
 
   it("prints a deny", () => {
     const r = run("guard-bash.mts", {
-      tool_name: "Bash", tool_input: {command: "git push --force"},
+      tool_name: "Bash", tool_input: {command: "npm version major"},
     });
     assert.equal(r.status, 0);
     assert.equal(decisionOf(r.stdout).permissionDecision, "deny");
@@ -135,7 +105,7 @@ describe("a guard, run end to end", () => {
 
   it("prints an ask", () => {
     const r = run("guard-bash.mts", {
-      tool_name: "Bash", tool_input: {command: "git push origin main"},
+      tool_name: "Bash", tool_input: {command: "npm version patch"},
     });
     assert.equal(decisionOf(r.stdout).permissionDecision, "ask");
   });
@@ -162,26 +132,5 @@ describe("a guard, run end to end", () => {
   it("asks when the payload has no tool_input", () => {
     const r = run("guard-bash.mts", {tool_name: "Bash"});
     assert.equal(decisionOf(r.stdout).permissionDecision, "ask");
-  });
-});
-
-describe("a commit's prompt, run end to end", () => {
-  // A real repo with a staged file and a message file.
-  const repo = mkdtempSync(join(tmpdir(), "commit-prompt-"));
-  spawnSync("git", ["init", "-q", repo], {env: GIT_FREE_ENV});
-  writeFileSync(join(repo, "a.txt"), "a\n");
-  spawnSync("git", ["-C", repo, "add", "a.txt"], {env: GIT_FREE_ENV});
-  writeFileSync(join(repo, "msg.txt"), "Add a\n\nBecause a.\n");
-  after(() => rmSync(repo, {recursive: true, force: true}));
-
-  it("shows its repo, files and message", () => {
-    const r = run("guard-bash.mts", {
-      tool_name: "Bash",
-      tool_input: {command: `cd ${repo} && git commit -F ${join(repo, "msg.txt")}`},
-    });
-    const reason: string = decisionOf(r.stdout).permissionDecisionReason;
-    assert.match(reason, /Repo: commit-prompt-/);
-    assert.match(reason, /Staged:\n {2}A\ta\.txt/);
-    assert.match(reason, /Message:\n {2}Add a\n {2}\n {2}Because a\./);
   });
 });
