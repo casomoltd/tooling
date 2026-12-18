@@ -3,8 +3,7 @@
 # itself installed, so the bare bin names are unresolvable here.
 # The refs arrive once on stdin and every gate needs them, so capture first.
 REFS=$(cat)
-echo "$REFS" | ./bin/gitleaks-scan.sh push \
-  && npm run check \
+npm run check \
   && echo "$REFS" | ./bin/check-version.sh \
   && echo "$REFS" | ./bin/check-tags.sh \
   && echo "$REFS" | ./bin/check-linear.sh

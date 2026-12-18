@@ -1,7 +1,7 @@
 # The rules every repo on these gates is scanned with: gitleaks' own secret
-# rules, and the shapes of a person's details. It names nobody, so it ships in
-# this public package. `bin/gitleaks-scan.sh` adds the public-repo rules, the
-# private rules kept outside every repo, and the repo's own allowances.
+# rules, and the shapes of a person's details. It names nobody, so it can be
+# public. check.yml adds the public-repo rules, the private rules from the
+# organisation's secrets, and the repo's own allowances.
 #
 # A rule's allowlist regex is matched against what the rule found, so an
 # allowance names the placeholder a test or a redacted page uses, never a

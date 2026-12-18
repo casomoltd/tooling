@@ -1,5 +1,5 @@
-# This repo's own allowances, added to the shared gitleaks config by
-# bin/gitleaks-scan.sh. Each names what it lets through and why.
+# This repo's own allowances, added to the leak scan's config in CI
+# (check.yml). Each names what it lets through and why.
 
 [[allowlists]]
 description = "addresses that are the company's or a bot's, not a person's"
