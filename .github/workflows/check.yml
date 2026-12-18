@@ -1,7 +1,7 @@
-# Runs a repo's `npm run check` on a pull request, and lints its commit's
-# message: the gate its ruleset requires. A caller names its job `ci`, so the
-# status is "ci / check": renaming this job breaks every caller's required
-# check.
+# Runs a repo's `npm run check` on a pull request, scans its commits for
+# leaks, and lints its commit's message: the gate its ruleset requires. A
+# caller names its job `ci`, so the status is "ci / check": renaming this job
+# breaks every caller's required check.
 #
 # A task's PR is one commit, so the gate also counts the PR's commits
 # against its base. `single-commit: false` turns that off for a PR that
@@ -45,6 +45,42 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      # The release the hooks pin (gitleaks/VERSION), checked against the sum
+      # its release publishes. A test holds the two pins together here; a repo
+      # whose installed tooling pins another release fails the scan, loudly,
+      # until its two pins of tooling meet again.
+      - name: Install gitleaks
+        env:
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          tarball="gitleaks_${VERSION}_linux_x64.tar.gz"
+          curl -fsSLo "$RUNNER_TEMP/$tarball" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v$VERSION/$tarball"
+          echo "$SHA256  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP/bin" gitleaks
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      # The PR's commits, with the private rules from the org's secrets, which
+      # the caller passes with `secrets: inherit`. A public repo refuses to
+      # scan without them, rather than pass on the public rules alone.
+      - name: Leaks
+        env:
+          GITLEAKS_PRIVATE_RULES: ${{ secrets.GITLEAKS_PRIVATE_RULES }}
+          GITLEAKS_NAMES: ${{ secrets.GITLEAKS_NAMES }}
+          GITLEAKS_REQUIRE_PRIVATE: "1"
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          dir="$RUNNER_TEMP/gitleaks-private"
+          mkdir -p "$dir"
+          [ -z "$GITLEAKS_PRIVATE_RULES" ] \
+            || printf '%s\n' "$GITLEAKS_PRIVATE_RULES" > "$dir/gitleaks-public.toml"
+          [ -z "$GITLEAKS_NAMES" ] \
+            || printf '%s\n' "$GITLEAKS_NAMES" > "$dir/names-denylist"
+          scan=node_modules/.bin/gitleaks-scan
+          [ -e "$scan" ] || scan=bin/gitleaks-scan.sh
+          range=${BASE:+origin/$BASE..HEAD}
+          GITLEAKS_PRIVATE_DIR="$dir" "$scan" range "${range:-HEAD~1..HEAD}"
       # The rules the commit-msg hook applies, for a commit that skipped it. A
       # PR is one commit, so the last is the one that lands. Dependabot writes
       # its own messages, which can't be made to fit.

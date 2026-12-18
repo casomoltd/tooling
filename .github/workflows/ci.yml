@@ -25,3 +25,5 @@ concurrency:
 jobs:
   ci:
     uses: ./.github/workflows/check.yml
+    # The leak scan's private rules are the org's secrets.
+    secrets: inherit

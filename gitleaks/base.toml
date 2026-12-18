@@ -1,0 +1,87 @@
+# The rules every repo on these gates is scanned with: gitleaks' own secret
+# rules, and the shapes of a person's details. It names nobody, so it ships in
+# this public package. `bin/gitleaks-scan.sh` adds the public-repo rules, the
+# private rules kept outside every repo, and the repo's own allowances.
+#
+# A rule's allowlist regex is matched against what the rule found, so an
+# allowance names the placeholder a test or a redacted page uses, never a
+# person.
+
+title = "casomoltd base"
+
+[extend]
+useDefault = true
+
+# Lockfiles, build output, fonts and images look like data and never describe
+# a person.
+[[allowlists]]
+description = "generated files and binaries"
+paths = [
+  '''(^|/)(node_modules|\.next|dist|coverage|out)/''',
+  '''(^|/)package-lock\.json$''',
+  '''\.(lock|woff2?|ttf|otf|png|jpe?g|gif|webp|ico|pdf|zip|map)$''',
+]
+
+[[rules]]
+id = "email-address"
+description = "email address"
+regex = '''\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b'''
+keywords = ["@"]
+[[rules.allowlists]]
+description = "addresses that are never a person's"
+regexes = [
+  '''(?i)@example\.(com|org|net)$''',
+  '''(?i)@users\.noreply\.github\.com$''',
+]
+
+[[rules]]
+id = "ni-number"
+description = "National Insurance number"
+regex = '''\b[A-CEGHJ-PR-TW-Z]{2}\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-D]\b'''
+
+[[rules]]
+id = "uk-mobile"
+description = "UK mobile number"
+regex = '''(?:\+44\s?7\d{3}|\b\(?07\d{3}\)?)\s?\d{3}\s?\d{3}\b'''
+
+# A date of birth has no shape of its own: a bare date is a rule's date far
+# more often than a person's. So a date counts only after words that name a
+# birth (dob, date of birth, birth date, born) within the same line, which
+# covers a page's label beside its value, a data file's nested key and a key
+# such as memberDob. 1 January is the placeholder a redacted page or an
+# invented member is given.
+[[rules]]
+id = "date-iso"
+description = "date of birth"
+regex = '''(?i)(?:dob(?:value|val|text|display|content)?\b|date[\s_-]*of[\s_-]*birth|birth[\s_-]*date|\bborn)[^\n]{0,120}?\b(\d{4}[-/]\d{1,2}[-/]\d{1,2})\b'''
+secretGroup = 1
+keywords = ["dob", "birth", "born"]
+[[rules.allowlists]]
+regexes = ['''[-/]0?1[-/]0?1$''']
+
+[[rules]]
+id = "date-uk"
+description = "date of birth"
+regex = '''(?i)(?:dob(?:value|val|text|display|content)?\b|date[\s_-]*of[\s_-]*birth|birth[\s_-]*date|\bborn)[^\n]{0,120}?\b(\d{1,2}/\d{1,2}/(?:19|20)\d{2})\b'''
+secretGroup = 1
+keywords = ["dob", "birth", "born"]
+[[rules.allowlists]]
+regexes = ['''^0?1/0?1/''']
+
+[[rules]]
+id = "date-long"
+description = "date of birth"
+regex = '''(?i)(?:dob(?:value|val|text|display|content)?\b|date[\s_-]*of[\s_-]*birth|birth[\s_-]*date|\bborn)[^\n]{0,120}?\b(\d{1,2}\s+(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+(?:19|20)\d{2})\b'''
+secretGroup = 1
+keywords = ["dob", "birth", "born"]
+[[rules.allowlists]]
+regexes = ['''(?i)^0?1\s+January\s''']
+
+[[rules]]
+id = "date-js"
+description = "date of birth"
+regex = '''(?i)(?:dob(?:value|val|text|display|content)?\b|date[\s_-]*of[\s_-]*birth|birth[\s_-]*date|\bborn)[^\n]{0,120}?(\bnew\s+Date\(\s*(?:19|20)\d{2}\s*,\s*\d{1,2}\s*,\s*\d{1,2}\s*\))'''
+secretGroup = 1
+keywords = ["dob", "birth", "born"]
+[[rules.allowlists]]
+regexes = [''',\s*0\s*,\s*0?1\s*\)$''']

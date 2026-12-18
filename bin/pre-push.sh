@@ -4,8 +4,8 @@
 PRE_PUSH_REFS=$(cat)
 export PRE_PUSH_REFS
 
-# Uniform pre-push for every repo: the repo's own health gate, then the
-# release-protocol gates.
+# Uniform pre-push for every repo: the leak scan, the repo's own health gate,
+# then the release-protocol gates.
 #
 # Building belongs to `check`, not here. A repo whose build fails is not
 # healthy, and any assertion that reads build output (SSR, page meta, sitemap)
@@ -20,7 +20,10 @@ export PRE_PUSH_REFS
 # commit (docs/quality-gates.md, "`check` owns the build"). Repos without one
 # skip it. Every gate in PRE_PUSH
 # (bin/check-gates.mjs) must be run here.
-npm run check \
+# The leak scan goes first: it reads only the commits being pushed, and those
+# leave this machine whatever the other gates say.
+echo "$PRE_PUSH_REFS" | "$(dirname "$(realpath "$0")")/gitleaks-scan.sh" push \
+  && npm run check \
   && npm run --if-present check:routes \
   && npm run --if-present check:page-meta \
   && npm run --if-present check:links \

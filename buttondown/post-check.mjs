@@ -6,14 +6,11 @@
  * are in `docs/buttondown.md`, *What `check` refuses in a post*.
  */
 import {execFile} from "node:child_process";
-import {existsSync, readFileSync} from "node:fs";
+import {existsSync, mkdtempSync, readFileSync, rmSync} from "node:fs";
+import {tmpdir} from "node:os";
 import path from "node:path";
-import {
-  findPersonalData, personalDataSettings,
-} from "../bin/check-personal-data.mjs";
-import {
-  CASOMO_CONFIG_KEYS, loadCasomoConfig, loadConfig,
-} from "../lib/casomo-config.mjs";
+import {fileURLToPath} from "node:url";
+import {loadConfig} from "../lib/casomo-config.mjs";
 import {
   DEFAULT_MAX_GRADE, DEFAULT_WORD_SUBS, scoreText,
 } from "../readability/index.mjs";
@@ -78,6 +75,11 @@ const SUCCESS_END = 300;
  *  source. */
 const LINK_TIMEOUT_MS = 10_000;
 
+/** The scan every commit gets, so a post is held to the same rules. */
+const SCAN = fileURLToPath(new URL("../bin/gitleaks-scan.sh", import.meta.url));
+/** The scan's exit status for a finding; any other but 0 is a failed scan. */
+const LEAK_FOUND = 3;
+
 /**
  * Every problem and warning for the post at `file`, checked as the repo
  * at `root` configures it: `root` picks whose word lists, ceiling,
@@ -98,7 +100,7 @@ export async function checkPost(file, {root, fetchImpl = fetch}) {
     emDashProblems(post),
     bannedProblems(post),
     // All of `raw`, front matter too, as an address could sit anywhere.
-    await personalDataProblems(post.raw, root),
+    await leakProblems(post.raw, root),
     await spellingProblems(readerText(post), root),
     ownOriginProblems(post, siteUrl),
     await linkProblems(post, fetchImpl),
@@ -166,15 +168,30 @@ function bannedProblems(post) {
   return used.length ? {problems: [`banned words: ${used.join(", ")}`]} : {};
 }
 
-async function personalDataProblems(raw, root) {
-  const config = await loadCasomoConfig(CASOMO_CONFIG_KEYS.personalData, root);
-  const {rules, names, denylist, hasDenylist} = personalDataSettings(config, root);
-  const hits = findPersonalData(raw, rules, names);
-  return {
-    problems: hits.map((h) => `personal data, line ${h.line}: ${h.rule}`),
-    warnings: hasDenylist ? []
-      : [`personal data: no ${path.relative(root, denylist)}; name checking off`],
-  };
+/** What the leak scan finds in the post. A part it couldn't check is a
+ *  warning; a scan that didn't run is a problem, never a clean pass. */
+async function leakProblems(raw, root) {
+  const dir = mkdtempSync(path.join(tmpdir(), "post-leaks-"));
+  const report = path.join(dir, "report.json");
+  try {
+    const run = await outputOf(SCAN, ["stdin"],
+      {cwd: root, input: raw, env: {...process.env, GITLEAKS_REPORT: report}});
+    const warnings = run.stderr.split("\n")
+      .filter((line) => line.startsWith("gitleaks-scan: not checking"))
+      .map((line) => `leaks: ${line.slice("gitleaks-scan: ".length)}`);
+    if (run.code === 0) return {warnings};
+    if (run.code !== LEAK_FOUND) {
+      return {problems: [`leaks: the scan failed (${run.code}): `
+        + run.stderr.trim().split("\n").at(-1)]};
+    }
+    const found = JSON.parse(readFileSync(report, "utf8"));
+    return {
+      problems: found.map((f) => `leaks, line ${f.StartLine}: ${f.Description}`),
+      warnings,
+    };
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
 }
 
 /** Unknown words the repo's cspell reports, read from stdin as markdown.
@@ -223,8 +240,8 @@ function spellConfig(root) {
 
 /** What a command prints and how it exits, given `input` on stdin. A spawn
  *  failure comes back as a non-numeric code, never as a throw. */
-const outputOf = (bin, args, {cwd, input}) => new Promise((resolve) => {
-  const child = execFile(bin, args, {cwd}, (error, stdout, stderr) => resolve({
+const outputOf = (bin, args, {cwd, input, env}) => new Promise((resolve) => {
+  const child = execFile(bin, args, {cwd, env}, (error, stdout, stderr) => resolve({
     code: error ? error.code ?? "error" : 0, stdout: String(stdout ?? ""),
     stderr: String(stderr ?? ""),
   }));

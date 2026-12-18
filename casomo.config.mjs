@@ -1,19 +1,9 @@
-// Every gate this repo configures, one key each: `personalData` for
-// check-personal-data, `privateRefs` for check-private-refs.
+// Every gate this repo configures, one key each. `privateRefs` gives the
+// repo's visibility, which picks the leak scan's rules; the scan's own
+// allowances are in gitleaks.allow.toml.
 const config = {
-  personalData: {
-    allowEmail: [
-      // The trailer the commit-message gate refuses, named so it can refuse it.
-      /^noreply@anthropic\.com$/i,
-      // The company's published contact address.
-      /@casomoltd\.com$/i,
-    ],
-    // The rules' own tests hold invented values in every shape they catch.
-    allow: [/^bin\/check-personal-data\.test\.mjs$/],
-  },
   privateRefs: {
-    // Stated rather than asked of `gh`, which has no login in CI: there the
-    // lookup fails and the check would skip, on the publish run above all.
+    // Stated, never looked up: CI has no login to ask GitHub with.
     visibility: 'public',
   },
 };

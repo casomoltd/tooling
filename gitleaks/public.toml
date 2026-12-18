@@ -1,0 +1,62 @@
+# Added for a public repo's files: links to hosted trackers, which are private
+# by default, so a link in a published package points at a page nobody outside
+# can open. A private repo should carry them, and a public repo's issues and
+# pull requests may, so neither is scanned with these. They name products, not
+# anyone using them.
+
+[[rules]]
+id = "tracker-notion"
+description = "Notion link"
+regex = '''(?i)\b(?:notion\.so|app\.notion\.com)/'''
+keywords = ["notion"]
+
+[[rules]]
+id = "tracker-linear"
+description = "Linear issue link"
+regex = '''(?i)\blinear\.app/[\w-]+/issue/'''
+keywords = ["linear.app"]
+
+[[rules]]
+id = "tracker-atlassian"
+description = "Jira or Confluence link"
+regex = '''(?i)\b[\w-]+\.atlassian\.net/'''
+keywords = ["atlassian.net"]
+
+[[rules]]
+id = "tracker-shortcut"
+description = "Shortcut story link"
+regex = '''(?i)\bapp\.shortcut\.com/'''
+keywords = ["shortcut.com"]
+
+[[rules]]
+id = "tracker-asana"
+description = "Asana task link"
+regex = '''(?i)\bapp\.asana\.com/'''
+keywords = ["asana.com"]
+
+[[rules]]
+id = "tracker-trello"
+description = "Trello card link"
+regex = '''(?i)\btrello\.com/c/'''
+keywords = ["trello.com"]
+
+[[rules]]
+id = "tracker-height"
+description = "Height task link"
+regex = '''(?i)\bheight\.app/'''
+keywords = ["height.app"]
+
+# An IP address names a machine. Loopback, the unspecified address and the
+# documentation ranges name none.
+[[rules]]
+id = "ip-address"
+description = "IP address"
+regex = '''\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b'''
+[[rules.allowlists]]
+regexes = [
+  '''^127\.0\.0\.1$''',
+  '''^0\.0\.0\.0$''',
+  '''^192\.0\.2\.\d+$''',
+  '''^198\.51\.100\.\d+$''',
+  '''^203\.0\.113\.\d+$''',
+]
