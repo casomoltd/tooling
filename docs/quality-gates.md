@@ -14,12 +14,12 @@ The first steps of [`check.yml`](../.github/workflows/check.yml) run [gitleaks](
 
 The config is joined from four parts:
 
-1. [`gitleaks/base.toml`](../gitleaks/base.toml), in every repo: gitleaks' own secret rules, and the shapes of an email, a National Insurance number, a UK mobile number and a date of birth, a date counting only after words that name a birth.
-2. [`gitleaks/public.toml`](../gitleaks/public.toml) and the organisation secret `GITLEAKS_PRIVATE_RULES`, in a public repo: tracker links, IP addresses, and the names of private repos.
+1. The shared rules, in every repo: gitleaks' own secret rules, and the shapes of an email, a National Insurance number, a UK mobile number and a date of birth, a date counting only after words that name a birth.
+2. The public-repo rules and the organisation secret `GITLEAKS_PRIVATE_RULES`, in a public repo: tracker links, IP addresses, and the names of private repos.
 3. The organisation secret `GITLEAKS_NAMES`, in every repo: the names to refuse, one per line, each matched whole.
 4. `gitleaks.allow.toml` at the repo's root: its own allowances, as gitleaks allowlist tables, and any rule of its own.
 
-`base.toml` and `public.toml` are read from this repo at the commit the caller pins, so the rules move with the workflow. A secret that applies and is missing or empty fails the run, rather than letting it pass on less.
+The shared and public-repo rules are written out in the workflow itself, so the commit a caller pins carries them. A secret that applies and is missing or empty fails the run, rather than letting it pass on less.
 
 ## The check on a pull request
 
