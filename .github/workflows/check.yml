@@ -41,21 +41,12 @@ jobs:
               "A task lands as one: squash it and push again."
             exit 1
           fi
-      # Pre-flight too: a leak fails the run before anything is installed.
-      # The rules are tooling's, at the commit this workflow is pinned to.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          repository: casomoltd/tooling
-          # A call by local path, this repo's own, leaves job_workflow_sha
-          # empty, so it reads the rules the PR changes. In another repo that
-          # commit isn't tooling's, so the checkout fails rather than falling
-          # back to the default branch's rules.
-          ref: >-
-            ${{ github.job_workflow_sha || github.event.pull_request.head.sha
-            || github.sha }}
-          path: .leak-rules
-          sparse-checkout: gitleaks
-          persist-credentials: false
+          node-version: 24
+      - run: npm ci
+      # Straight after the install, which brings tooling's rules, and before
+      # the slower checks.
       - name: Leaks
         env:
           VERSION: 8.30.1
@@ -73,12 +64,20 @@ jobs:
           # The caller passes the private parts with `secrets: inherit`; a
           # scan without them would pass on less than it should.
           [ -n "$NAMES" ] || { echo "::error::No GITLEAKS_NAMES secret."; exit 1; }
+          # The repo's .gitleaks.toml extends tooling's shared rules and lists
+          # its own allowances. Its extend line names the rules' folder, so
+          # one value proves the shared rules are in and finds public.toml.
+          rules=$(sed -n 's|^path = "\(.*\)/base\.toml"$|\1|p' .gitleaks.toml)
+          [ -n "$rules" ] \
+            || { echo "::error::No .gitleaks.toml extending base.toml."; exit 1; }
+          # gitleaks reads an extend path from the working directory, not the
+          # file, so the copy in RUNNER_TEMP still finds base.toml.
           config="$RUNNER_TEMP/gitleaks.toml"
-          cat .leak-rules/gitleaks/base.toml > "$config"
+          cat .gitleaks.toml > "$config"
           if [ "$PUBLIC" = true ]; then
             [ -n "$PRIVATE_RULES" ] \
               || { echo "::error::No GITLEAKS_PRIVATE_RULES secret."; exit 1; }
-            cat .leak-rules/gitleaks/public.toml >> "$config"
+            cat "$rules/public.toml" >> "$config"
             printf '%s\n' "$PRIVATE_RULES" >> "$config"
           fi
           # One name a line, each matched whole, in any case and any script.
@@ -96,20 +95,12 @@ jobs:
           regex = '''(?i)(?:^|[^\p{L}\p{N}_])($names)(?:[^\p{L}\p{N}_]|$)'''
           secretGroup = 1
           RULE
-          [ ! -f gitleaks.allow.toml ] || cat gitleaks.allow.toml >> "$config"
-          # The rules are in the config now; the steps after this one check
-          # the repo, and mustn't find tooling's files beside it.
-          rm -rf .leak-rules
           range=${BASE:+origin/$BASE..HEAD}
           range=${range:-HEAD~1..HEAD}
           # gitleaks scans nothing, and passes, on a range it can't resolve.
           git rev-list "$range" > /dev/null
           "$RUNNER_TEMP/gitleaks" git --config "$config" --log-opts="$range" \
             --redact --no-banner .
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-      - run: npm ci
       # The rules the commit-msg hook applies, for a commit that skipped it. A
       # PR is one commit, so the last is the one that lands. Dependabot writes
       # its own messages, which can't be made to fit.

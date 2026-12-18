@@ -10,16 +10,23 @@ Every consuming repo is gated twice. Git hooks run `check` locally, so code is d
 
 ## The leak scan
 
-The first steps of [`check.yml`](../.github/workflows/check.yml) run [gitleaks](https://github.com/gitleaks/gitleaks) over a pull request's commits, before anything is installed, for a secret, a person's details, and in a public repo a reference to something private. A finding fails the check; the branch is fixed with a force push, since a pushed branch on a public repo is public, and nothing scans before the push.
+A step of [`check.yml`](../.github/workflows/check.yml), straight after the install, runs [gitleaks](https://github.com/gitleaks/gitleaks) over a pull request's commits, for a secret, a person's details, and in a public repo a reference to something private. A finding fails the check; the branch is fixed with a force push, since a pushed branch on a public repo is public, and nothing scans before the push.
 
-The config is joined from four parts:
+Its config is joined from three parts:
 
-1. [`gitleaks/base.toml`](../gitleaks/base.toml), in every repo: gitleaks' own secret rules, and the shapes of an email, a National Insurance number, a UK mobile number and a date of birth, a date counting only after words that name a birth.
-2. [`gitleaks/public.toml`](../gitleaks/public.toml) and the organisation secret `GITLEAKS_PRIVATE_RULES`, in a public repo: tracker links, IP addresses, and the names of private repos.
-3. The organisation secret `GITLEAKS_NAMES`, in every repo: the names to refuse, one per line, each matched whole.
-4. `gitleaks.allow.toml` at the repo's root: its own allowances, as gitleaks allowlist tables, and any rule of its own.
+1. **The repo's `.gitleaks.toml`** extends [`gitleaks/base.toml`](../gitleaks/base.toml), shipped in this package, so the rules are the installed version's: gitleaks' own secret rules, and the shapes of an email, a National Insurance number, a UK mobile number and a date of birth, a date counting only after words that name a birth. It lists the repo's allowances as allowlist tables, and any rule of its own:
 
-`base.toml` and `public.toml` are read from this repo at the commit the caller pins, so the rules move with the workflow. A secret that applies and is missing or empty fails the run, rather than letting it pass on less.
+   ```toml
+   [extend]
+   path = "node_modules/@casomoltd/tooling/gitleaks/base.toml"
+   ```
+
+   The path is read from the repo's root; this repo's own file names `gitleaks/base.toml`. The workflow finds `public.toml` beside it, so the caller's installed tooling must ship `gitleaks/`.
+
+2. **In a public repo,** [`gitleaks/public.toml`](../gitleaks/public.toml) (tracker links and IP addresses) and the organisation secret `GITLEAKS_PRIVATE_RULES` (the names of private repos).
+3. **In every repo,** the organisation secret `GITLEAKS_NAMES`: the names to refuse, one per line, each matched whole.
+
+A repo whose `.gitleaks.toml` is missing or doesn't extend `base.toml` fails the run, and so does a secret that applies and is missing or empty, rather than passing on less. Run `gitleaks git` at a repo's root to scan with its `.gitleaks.toml` alone.
 
 ## The check on a pull request
 

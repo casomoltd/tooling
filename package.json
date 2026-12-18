@@ -27,6 +27,7 @@
     "signature/",
     "retention/",
     "page-meta/",
+    "gitleaks/",
     "skills/",
     "!hooks/README.md",
     "README.md",
