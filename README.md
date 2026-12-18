@@ -44,7 +44,6 @@ Shared linting, formatting, commit config, and CLI tools for Casomo Ltd's repos.
 | `render-figures` | Pre-render a design spec's mermaid figures to static SVG |
 | `spec-check` | Check a design spec's anchors, contents, figures and numbering |
 | `check-public-assets` | Refuse a file in `public/` that nothing on the site loads, and a `node_modules` path Vercel would strip; a file named by full URL counts only on the site's own origin (`pageMeta.siteUrl`, required), and what counts as a consumer, a built path or a file fetched from outside is set under `publicAssets` in `casomo.config.mjs` ([how](bin/check-public-assets.mjs)) |
-| `gitleaks-scan` | Scan staged changes, pushed commits, a range, the whole history or text for a secret, a person's details or, in a public repo, a private reference ([the leak scan](docs/quality-gates.md#the-leak-scan)) |
 | `buttondown` | Keep a Buttondown newsletter as code: `diff` and `apply` its fields (settings, skins and email templates) and tags, `check` the skins, sync their tokens, and create drafts ([docs/buttondown.md](docs/buttondown.md)) |
 | `tally` | Keep Tally forms as code: `push` a form and read it back, `diff` it against the live form, and sync its stylesheet's tokens ([docs/tally.md](docs/tally.md)) |
 

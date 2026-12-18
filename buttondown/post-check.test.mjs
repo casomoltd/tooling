@@ -213,34 +213,10 @@ await test("cspell failing, missing or misconfigured fails the post", async () =
   assert.match(none.problems.join(), /cspell is not installed/);
 });
 
-await test("a leak fails, and the repo's allowances let one by", async () => {
-  // Joined at run time, so this file holds no address for the repo's own
-  // leak scan to find.
-  const address = ["jane.doe", "realmail.co.uk"].join("@");
-  const text = `# S\n\n${PLAIN} Write to ${address} or a@example.com.\n`;
-  const plain = await check(repo(), text);
-  assert.deepEqual(plain.problems, ["leaks, line 3: email address"]);
-  const root = repo();
-  writeFileSync(join(root, "gitleaks.allow.toml"), "[[allowlists]]\n"
-    + "targetRules = [\"email-address\"]\n"
-    + "regexes = ['''@realmail\\.co\\.uk$''']\n");
-  const allowed = await check(root, text);
-  assert.deepEqual(allowed.problems, []);
-});
-
 await test("a repo with no pageMeta.siteUrl is refused", async () => {
   const root = repo();
   writeFileSync(join(root, "casomo.config.mjs"), "export default {};\n");
   await assert.rejects(check(root, `# S\n\n${PLAIN}\n`), /pageMeta\.siteUrl/);
-});
-
-await test("a name on the list fails; no list warns", async () => {
-  const listed = await check(repo({denylist: "Jane Example\n"}),
-    `# S\n\n${PLAIN} Jane Example said so.\n`);
-  assert.deepEqual(listed.problems, ["leaks, line 3: name on the denylist"]);
-  const unlisted = await check(repo({denylist: null}), `# S\n\n${PLAIN}\n`);
-  assert.equal(unlisted.warnings.length, 1);
-  assert.match(unlisted.warnings[0], /^leaks: not checking names: no file in /);
 });
 
 await test("the gate reads a card as rendered, its words unchanged", async () => {

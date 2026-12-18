@@ -4,25 +4,22 @@ Every consuming repo is gated twice. Git hooks run `check` locally, so code is d
 
 ## The hooks
 
-- **pre-commit**: [the leak scan](#the-leak-scan) over the staged changes, on every branch; then `npm run check`, the repo's full health gate, on `main`, `master`, `dev` or a detached HEAD. A commit to any other branch, a task's, skips it: the pre-push hook runs it before the branch leaves the machine, and [the check on a pull request](#the-check-on-a-pull-request) before it can merge.
+- **pre-commit**: `npm run check`, the repo's full health gate, on `main`, `master`, `dev` or a detached HEAD. A commit to any other branch, a task's, skips it: the pre-push hook runs it before the branch leaves the machine, and [the check on a pull request](#the-check-on-a-pull-request) before it can merge.
 - **commit-msg**: commitlint (house rules and the AI-attribution ban), then [`check-listed-files`](lint.md#the-list).
-- **pre-push**: the leak scan over the commits being pushed, then `npm run check`, then `check:routes`, `check:page-meta` and `check:links` where the repo defines them, then the version, tag and linear-history guards. The version and tag guards act on a push to `main`, which a repo [released by pull request](release.md#releasing-by-pull-request) never makes.
+- **pre-push**: `npm run check`, then `check:routes`, `check:page-meta` and `check:links` where the repo defines them, then the version, tag and linear-history guards. The version and tag guards act on a push to `main`, which a repo [released by pull request](release.md#releasing-by-pull-request) never makes.
 
 ## The leak scan
 
-[`gitleaks-scan`](../bin/gitleaks-scan.sh) runs [gitleaks](https://github.com/gitleaks/gitleaks) over a commit's changes, for three things a later commit can't take back once they're pushed: a secret, a person's details, and in a public repo a reference to something private. The hooks and CI run the same script with the same pinned release ([`gitleaks/VERSION`](../gitleaks/VERSION)), so a commit that passes on a machine passes in CI. A missing binary, or another version, stops it rather than skipping it: install the pinned release from gitleaks' releases page into `~/.local/bin`.
+The first steps of [`check.yml`](../.github/workflows/check.yml) run [gitleaks](https://github.com/gitleaks/gitleaks) over a pull request's commits, before anything is installed, for a secret, a person's details, and in a public repo a reference to something private. A finding fails the check; the branch is fixed with a force push, since a pushed branch on a public repo is public, and nothing scans before the push.
 
-Its config is joined from up to five parts:
+The config is joined from four parts:
 
 1. [`gitleaks/base.toml`](../gitleaks/base.toml), in every repo: gitleaks' own secret rules, and the shapes of an email, a National Insurance number, a UK mobile number and a date of birth, a date counting only after words that name a birth.
-2. [`gitleaks/public.toml`](../gitleaks/public.toml), in a public repo: links to hosted trackers, which are private by default, and IP addresses.
-3. `gitleaks-public.toml`, in a public repo: the references only its owners know, such as their private repos' names. It names what it protects, so it's kept outside every repo.
-4. `names-denylist`, in every repo: the names to refuse, one per line, kept outside every repo for the same reason.
-5. `gitleaks.allow.toml` at the repo's root: its own allowances, as gitleaks allowlist tables, and any rule of its own.
+2. [`gitleaks/public.toml`](../gitleaks/public.toml) and the organisation secret `GITLEAKS_PRIVATE_RULES`, in a public repo: tracker links, IP addresses, and the names of private repos.
+3. The organisation secret `GITLEAKS_NAMES`, in every repo: the names to refuse, one per line, each matched whole.
+4. `gitleaks.allow.toml` at the repo's root: its own allowances, as gitleaks allowlist tables, and any rule of its own.
 
-Parts 3 and 4 are read from `~/.config/casomo/` (`$GITLEAKS_PRIVATE_DIR` overrides it). Without them the rest still runs, and the scan says what it left out. In CI they come from the organisation's secrets `GITLEAKS_PRIVATE_RULES` and `GITLEAKS_NAMES`, and there a part that applies and is missing fails the run. The files are the copy anyone edits; a secret is overwritten from its file with `gh secret set <name> --org <org> < <file>`, and never read back.
-
-The repo's visibility, `privateRefs.visibility` in `casomo.config.mjs`, picks parts 2 and 3. It's required, never guessed, since the rules a wrong answer would leave out are the public ones. `gitleaks-scan history` scans every commit the repo holds, and `gitleaks-scan stdin` scans text, such as a newsletter post; `GITLEAKS_SKIP_PUBLIC=1` leaves parts 2 and 3 out, for text that may link a tracker, such as an issue.
+The first two parts are read from this repo at the commit the caller pins, so the rules move with the workflow. A missing secret fails the run, rather than letting it pass on less.
 
 ## The check on a pull request
 

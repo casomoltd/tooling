@@ -18,7 +18,6 @@ export const SITE = "https://site.test";
 /** The config every test repo starts from: the origin the gate requires. */
 export const SITE_CONFIG = {
   pageMeta: {siteUrl: SITE},
-  privateRefs: {visibility: "private"},
 };
 
 /** The stand-in cspell's mode: its owner may run it. */
@@ -41,7 +40,7 @@ export async function test(name, fn) {
  * with `crash` and no output. It writes its arguments to `cspell.args`.
  * Its config is SITE_CONFIG.
  */
-export function repo({unknown = [], crash, denylist = "", pkg} = {}) {
+export function repo({unknown = [], crash, pkg} = {}) {
   const root = mkdtempSync(join(tmpdir(), "post-check-"));
   const bin = join(root, "node_modules", ".bin");
   mkdirSync(bin, {recursive: true});
@@ -54,12 +53,6 @@ export function repo({unknown = [], crash, denylist = "", pkg} = {}) {
   chmodSync(join(bin, "cspell"), EXECUTABLE);
   writeFileSync(join(root, "casomo.config.mjs"),
     `export default ${JSON.stringify(SITE_CONFIG)};\n`);
-  // The leak scan reads the names list from its private folder, outside the
-  // repo; each check runs against the repo made last.
-  const priv = join(root, "private");
-  mkdirSync(priv);
-  process.env.GITLEAKS_PRIVATE_DIR = priv;
-  if (denylist !== null) writeFileSync(join(priv, "names-denylist"), denylist);
   if (pkg) writeFileSync(join(root, "package.json"), JSON.stringify(pkg));
   return root;
 }
