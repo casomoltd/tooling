@@ -19,7 +19,7 @@ The config is joined from four parts:
 3. The organisation secret `GITLEAKS_NAMES`, in every repo: the names to refuse, one per line, each matched whole.
 4. `gitleaks.allow.toml` at the repo's root: its own allowances, as gitleaks allowlist tables, and any rule of its own.
 
-The first two parts are read from this repo at the commit the caller pins, so the rules move with the workflow. A missing secret fails the run, rather than letting it pass on less.
+`base.toml` and `public.toml` are read from this repo at the commit the caller pins, so the rules move with the workflow. A secret that applies and is missing or empty fails the run, rather than letting it pass on less.
 
 ## The check on a pull request
 
@@ -46,7 +46,7 @@ jobs:
     secrets: inherit
 ```
 
-A run started by `workflow_dispatch` has no pull request, so it skips the commit count, and lints and checks the branch's head. The version bump starts one ([why](release.md#the-version-bump)).
+A run started by `workflow_dispatch` has no pull request, so it skips the commit count, scans only its last commit, and lints and checks the branch's head. The version bump starts one ([why](release.md#the-version-bump)).
 
 Pin it to a tagged commit with its version in a comment, as every other Action is: Dependabot's `github-actions` updates move the pin from tag to tag, and an unreleased change here never alters another repo's gate. This repo calls it by its local path, `./.github/workflows/check.yml`, so a pull request here runs the version it changes.
 

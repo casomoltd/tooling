@@ -73,13 +73,12 @@ const SUCCESS_END = 300;
  *  source. */
 const LINK_TIMEOUT_MS = 10_000;
 
-
 /**
  * Every problem and warning for the post at `file`, checked as the repo
- * at `root` configures it: `root` picks whose word lists, ceiling,
- * personal-data rules and site origin apply, so it has no default; a repo
- * without `pageMeta.siteUrl` is refused. `fetchImpl` is the link
- * fetcher, so a test runs without the network.
+ * at `root` configures it: `root` picks whose word lists, ceiling and site
+ * origin apply, so it has no default; a repo without `pageMeta.siteUrl` is
+ * refused. `fetchImpl` is the link fetcher, so a test runs without the
+ * network.
  */
 export async function checkPost(file, {root, fetchImpl = fetch}) {
   if (!root) throw new Error("checkPost needs the repo root to check against");
