@@ -1,5 +1,9 @@
-# This repo's own allowances, added to the leak scan's config in CI
-# (check.yml). Each names what it lets through and why.
+# The leak scan's config for this repo: tooling's shared rules, and this
+# repo's own allowances, each naming what it lets through and why. CI adds
+# the public-repo rules and the organisation's private ones.
+
+[extend]
+path = "gitleaks/base.toml"
 
 [[allowlists]]
 description = "addresses that are the company's or a bot's, not a person's"
