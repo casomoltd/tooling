@@ -213,21 +213,20 @@ await test("cspell failing, missing or misconfigured fails the post", async () =
   assert.match(none.problems.join(), /cspell is not installed/);
 });
 
-await test("personal data fails, and a repo's allowEmail lets an address by",
-  async () => {
-    // Joined at run time, so this file holds no address for the repo's own
-    // personal-data check to find.
-    const address = ["jane.doe", "realmail.co.uk"].join("@");
-    const text = `# S\n\n${PLAIN} Write to ${address} or a@example.com.\n`;
-    const plain = await check(repo(), text);
-    assert.deepEqual(plain.problems, ["personal data, line 3: email address"]);
-    const root = repo();
-    writeFileSync(join(root, "casomo.config.mjs"), "export default "
-      + "{personalData: {allowEmail: [/@realmail\\.co\\.uk$/]}, "
-      + `pageMeta: ${JSON.stringify(SITE_CONFIG.pageMeta)}};\n`);
-    const allowed = await check(root, text);
-    assert.deepEqual(allowed.problems, []);
-  });
+await test("a leak fails, and the repo's allowances let one by", async () => {
+  // Joined at run time, so this file holds no address for the repo's own
+  // leak scan to find.
+  const address = ["jane.doe", "realmail.co.uk"].join("@");
+  const text = `# S\n\n${PLAIN} Write to ${address} or a@example.com.\n`;
+  const plain = await check(repo(), text);
+  assert.deepEqual(plain.problems, ["leaks, line 3: email address"]);
+  const root = repo();
+  writeFileSync(join(root, "gitleaks.allow.toml"), "[[allowlists]]\n"
+    + "targetRules = [\"email-address\"]\n"
+    + "regexes = ['''@realmail\\.co\\.uk$''']\n");
+  const allowed = await check(root, text);
+  assert.deepEqual(allowed.problems, []);
+});
 
 await test("a repo with no pageMeta.siteUrl is refused", async () => {
   const root = repo();
@@ -235,14 +234,13 @@ await test("a repo with no pageMeta.siteUrl is refused", async () => {
   await assert.rejects(check(root, `# S\n\n${PLAIN}\n`), /pageMeta\.siteUrl/);
 });
 
-await test("a name on the denylist fails; no denylist warns", async () => {
+await test("a name on the list fails; no list warns", async () => {
   const listed = await check(repo({denylist: "Jane Example\n"}),
     `# S\n\n${PLAIN} Jane Example said so.\n`);
-  assert.deepEqual(listed.problems,
-    ["personal data, line 3: name on the local denylist"]);
+  assert.deepEqual(listed.problems, ["leaks, line 3: name on the denylist"]);
   const unlisted = await check(repo({denylist: null}), `# S\n\n${PLAIN}\n`);
-  assert.deepEqual(unlisted.warnings,
-    ["personal data: no .personal-data-denylist; name checking off"]);
+  assert.equal(unlisted.warnings.length, 1);
+  assert.match(unlisted.warnings[0], /^leaks: not checking names: no file in /);
 });
 
 await test("the gate reads a card as rendered, its words unchanged", async () => {

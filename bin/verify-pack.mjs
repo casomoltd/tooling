@@ -28,6 +28,7 @@ const ALLOWED_PREFIXES = [
   "signature/",
   "retention/",
   "page-meta/",
+  "gitleaks/",
   "tokens/",
   "skills/",
 ];

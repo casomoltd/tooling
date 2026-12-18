@@ -5,5 +5,3 @@ node_modules
 # "Report output & SCRATCH_DIR") — build artefacts, never committed
 scratch/
 
-# Names check-personal-data refuses; listing them here would be the leak.
-.personal-data-denylist
