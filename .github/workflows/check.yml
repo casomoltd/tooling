@@ -46,9 +46,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: casomoltd/tooling
-          ref: ${{ github.job_workflow_sha }}
+          # A call by local path, this repo's own, leaves job_workflow_sha
+          # empty, so it reads the rules the PR changes. In another repo that
+          # commit isn't tooling's, so the checkout fails rather than falling
+          # back to the default branch's rules.
+          ref: >-
+            ${{ github.job_workflow_sha || github.event.pull_request.head.sha
+            || github.sha }}
           path: .leak-rules
           sparse-checkout: gitleaks
+          persist-credentials: false
       - name: Leaks
         env:
           VERSION: 8.30.1
@@ -80,6 +87,8 @@ jobs:
               -e '/^$/d' -e 's/[][\\.*^$+?(){}|/]/\\&/g' \
               -e 's/[[:space:]][[:space:]]*/\\s+/g' \
             | paste -sd'|' -)
+          # An empty alternation would match between any two characters.
+          [ -n "$names" ] || { echo "::error::GITLEAKS_NAMES lists no name."; exit 1; }
           cat >> "$config" <<RULE
           [[rules]]
           id = "denylisted-name"
@@ -88,6 +97,9 @@ jobs:
           secretGroup = 1
           RULE
           [ ! -f gitleaks.allow.toml ] || cat gitleaks.allow.toml >> "$config"
+          # The rules are in the config now; the steps after this one check
+          # the repo, and mustn't find tooling's files beside it.
+          rm -rf .leak-rules
           range=${BASE:+origin/$BASE..HEAD}
           range=${range:-HEAD~1..HEAD}
           # gitleaks scans nothing, and passes, on a range it can't resolve.
